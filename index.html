@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>کهکشان مفاهیم ریاضی — نسخه نهایی</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+  :root{
+    --bg-deep:#03050c;
+    --bg-mid:#070b18;
+    --accent-cyan:#5ee7ff;
+    --accent-violet:#8b7bff;
+    --glass:rgba(255,255,255,0.04);
+    --glass-border:rgba(255,255,255,0.12);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;}
+  body{
+    background:radial-gradient(ellipse at 30% 20%,#0d1530 0%,var(--bg-mid) 45%,var(--bg-deep) 100%);
+    font-family:'Vazirmatn',Tahoma,Arial,sans-serif;
+    overflow:hidden;direction:rtl;user-select:none;
+    height:100vh;
+  }
+
+  /* ── PARTICLES / NEBULA ── */
+  #bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+  /* ── MAIN CANVAS ── */
+  #c{display:block;cursor:grab;position:relative;z-index:1;}
+  #c:active{cursor:grabbing;}
+
+  /* ── UI OVERLAY ── */
+  #ui{position:fixed;top:18px;right:18px;z-index:100;display:flex;flex-direction:column;gap:10px;}
+  .ui-btn{
+    background:linear-gradient(135deg,rgba(255,255,255,0.10),rgba(255,255,255,0.02));
+    border:1px solid var(--glass-border);
+    color:#eaf2ff;padding:11px 18px;border-radius:14px;cursor:pointer;
+    font-family:inherit;font-size:13px;font-weight:600;
+    backdrop-filter:blur(18px) saturate(180%);
+    box-shadow:0 8px 32px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.12);
+    transition:all .25s cubic-bezier(.2,.8,.2,1);
+    display:flex;align-items:center;gap:8px;
+    letter-spacing:.2px;
+  }
+  .ui-btn:hover{
+    background:linear-gradient(135deg,rgba(94,231,255,0.18),rgba(139,123,255,0.10));
+    transform:translateY(-2px);
+    box-shadow:0 12px 36px rgba(94,231,255,0.18),inset 0 1px 0 rgba(255,255,255,0.18);
+    border-color:rgba(94,231,255,0.4);
+  }
+  .ui-btn:active{transform:translateY(0px) scale(.97);}
+
+  /* ── TITLE ── */
+  #title-bar{position:fixed;top:18px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:100;}
+  #title-bar h1{
+    font-family:'Vazirmatn',sans-serif;
+    color:#fff;font-size:26px;font-weight:900;
+    background:linear-gradient(135deg,#ffffff 30%,var(--accent-cyan) 70%,var(--accent-violet) 100%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    text-shadow:none;
+    letter-spacing:1px;
+    filter:drop-shadow(0 0 25px rgba(94,231,255,0.35));
+  }
+  #title-bar p{
+    color:rgba(255,255,255,0.45);font-size:12.5px;margin-top:6px;
+    font-family:'Space Grotesk',sans-serif;letter-spacing:1.5px;text-transform:uppercase;
+  }
+
+  /* ── INFO BAR ── */
+  #info{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    background:linear-gradient(135deg,rgba(255,255,255,0.06),rgba(255,255,255,0.02));
+    border:1px solid var(--glass-border);
+    color:rgba(255,255,255,0.55);padding:10px 24px;border-radius:24px;
+    font-size:12px;backdrop-filter:blur(16px);pointer-events:none;
+    text-align:center;max-width:92vw;line-height:1.8;z-index:100;
+    box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  }
+  #info b{color:var(--accent-cyan);}
+
+  /* ── ADMIN ── */
+  #admin-btn{position:fixed;bottom:18px;right:18px;z-index:100;}
+  #admin-badge{
+    position:fixed;top:18px;left:18px;z-index:100;
+    background:linear-gradient(135deg,#06D6A0,#5ee7ff);color:#04111a;
+    padding:9px 18px;border-radius:14px;font-size:12px;font-weight:800;
+    display:none;box-shadow:0 0 30px rgba(6,214,160,0.45);
+    font-family:'Space Grotesk',sans-serif;letter-spacing:.5px;
+  }
+  #admin-badge.show{display:block;animation:badgeIn .4s ease;}
+  @keyframes badgeIn{from{opacity:0;transform:translateY(-10px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+  /* ── MODALS ── */
+  #admin-modal,#edit-modal,#proof-panel{
+    position:fixed;inset:0;background:rgba(2,4,12,0.7);
+    display:none;align-items:center;justify-content:center;z-index:200;
+    backdrop-filter:blur(8px);
+  }
+  #admin-modal.show,#edit-modal.show{display:flex;animation:fadeBg .25s ease;}
+  @keyframes fadeBg{from{opacity:0}to{opacity:1}}
+  .modal-box{
+    background:linear-gradient(160deg,rgba(18,26,48,0.95),rgba(8,12,26,0.98));
+    border:1px solid rgba(94,231,255,0.18);border-radius:20px;padding:28px;width:360px;color:#fff;
+    box-shadow:0 0 80px rgba(0,0,0,0.9),0 0 140px rgba(94,231,255,0.08),inset 0 1px 0 rgba(255,255,255,0.06);
+    animation:modalIn .35s cubic-bezier(.2,.9,.25,1.2);
+  }
+  @keyframes modalIn{from{opacity:0;transform:scale(.92) translateY(15px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  .modal-box h3{margin-bottom:18px;font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .modal-box .hint{color:rgba(255,255,255,0.35);font-size:11.5px;margin-bottom:14px;line-height:1.8;}
+  .modal-box input,.modal-box textarea{
+    width:100%;padding:12px 14px;margin-bottom:12px;border-radius:12px;
+    border:1px solid rgba(255,255,255,0.12);
+    background:rgba(255,255,255,0.04);color:#fff;font-family:inherit;font-size:13px;direction:rtl;
+    transition:all .2s;
+  }
+  .modal-box input:focus,.modal-box textarea:focus{
+    outline:none;border-color:rgba(94,231,255,0.5);
+    background:rgba(94,231,255,0.05);
+    box-shadow:0 0 0 3px rgba(94,231,255,0.08);
+  }
+  .modal-box textarea{resize:vertical;min-height:90px;line-height:1.8;font-family:'Vazirmatn',monospace;}
+  .modal-box .row{display:flex;gap:10px;}
+  .modal-box button{flex:1;padding:12px;border-radius:12px;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;transition:all .2s;}
+  .btn-primary{background:linear-gradient(135deg,#5ee7ff,#8b7bff);color:#04111a;box-shadow:0 6px 20px rgba(94,231,255,0.35);}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(94,231,255,0.45);}
+  .btn-secondary{background:rgba(255,255,255,0.06);color:#fff;border:1px solid rgba(255,255,255,0.08);}
+  .btn-secondary:hover{background:rgba(255,255,255,0.1);}
+  .btn-danger{background:rgba(255,78,106,0.12);color:#ff9eb0;border:1px solid rgba(255,78,106,0.25);}
+  .btn-danger:hover{background:rgba(255,78,106,0.2);}
+  .modal-err{color:#FF6B81;font-size:12px;margin-bottom:10px;min-height:16px;}
+
+  /* ── PROOF PANEL ── */
+  #proof-panel{display:none;align-items:stretch;justify-content:flex-end;}
+  #proof-panel.show{display:flex;}
+  #proof-box{
+    width:min(520px,92vw);height:100vh;
+    background:linear-gradient(165deg,#060a16 0%,#0b1226 50%,#0d1530 100%);
+    border-right:1px solid rgba(94,231,255,0.2);
+    display:flex;flex-direction:column;
+    box-shadow:-30px 0 80px rgba(0,0,0,0.75);
+    animation:slideIn .4s cubic-bezier(.16,1,.3,1);
+    position:relative;overflow:hidden;
+  }
+  #proof-box::before{
+    content:'';position:absolute;top:-100px;right:-100px;width:300px;height:300px;
+    background:radial-gradient(circle,rgba(94,231,255,0.08),transparent 70%);
+    pointer-events:none;
+  }
+  @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+  #proof-header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:20px 22px;
+    border-bottom:1px solid rgba(255,255,255,0.06);
+    background:rgba(255,255,255,0.02);
+    position:relative;z-index:1;
+  }
+  #proof-title-wrap{display:flex;flex-direction:column;gap:4px;}
+  #proof-eyebrow{
+    font-family:'Space Grotesk',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;
+    color:rgba(94,231,255,0.6);font-weight:600;
+  }
+  #proof-title{font-size:15px;font-weight:800;color:#fff;}
+  #proof-close{
+    background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);
+    color:rgba(255,255,255,0.7);width:36px;height:36px;border-radius:10px;
+    cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;
+    transition:all .2s;flex-shrink:0;
+  }
+  #proof-close:hover{background:rgba(255,78,106,0.18);color:#FF6B81;border-color:rgba(255,78,106,0.4);transform:rotate(90deg);}
+  #proof-body{flex:1;overflow-y:auto;padding:24px;direction:rtl;position:relative;z-index:1;}
+  #proof-body::-webkit-scrollbar{width:6px;}
+  #proof-body::-webkit-scrollbar-track{background:transparent;}
+  #proof-body::-webkit-scrollbar-thumb{background:rgba(94,231,255,0.25);border-radius:4px;}
+  #proof-body::-webkit-scrollbar-thumb:hover{background:rgba(94,231,255,0.4);}
+
+  #proof-content{color:rgba(255,255,255,0.88);font-size:14.5px;line-height:2.1;}
+  .proof-step{
+    background:linear-gradient(135deg,rgba(255,255,255,0.035),rgba(255,255,255,0.015));
+    border:1px solid rgba(255,255,255,0.06);
+    border-right:3px solid var(--step-color,rgba(94,231,255,0.5));
+    border-radius:14px;padding:16px 18px;margin-bottom:14px;
+    animation:stepIn .5s cubic-bezier(.2,.8,.2,1) backwards;
+    opacity:0;
+  }
+  @keyframes stepIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  .proof-step-title{
+    font-weight:800;font-size:13px;color:var(--step-color,var(--accent-cyan));
+    margin-bottom:8px;display:flex;align-items:center;gap:8px;
+  }
+  .proof-step-title .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:22px;height:22px;border-radius:50%;
+    background:var(--step-color,rgba(94,231,255,0.18));
+    color:#04111a;font-size:11px;font-weight:900;flex-shrink:0;
+    font-family:'Space Grotesk',sans-serif;
+  }
+  .proof-step-body{color:rgba(255,255,255,0.78);font-size:13.5px;line-height:2;}
+  .proof-formula{
+    direction:ltr;text-align:center;font-family:'Space Grotesk','Vazirmatn',monospace;
+    font-size:16px;font-weight:600;color:#fff;
+    background:rgba(0,0,0,0.25);border-radius:10px;padding:12px;margin:10px 0;
+    border:1px solid rgba(255,255,255,0.06);
+    letter-spacing:.5px;
+  }
+  .proof-example{
+    background:linear-gradient(135deg,rgba(6,214,160,0.08),rgba(94,231,255,0.04));
+    border:1px solid rgba(6,214,160,0.2);
+    border-radius:14px;padding:16px 18px;margin-top:16px;
+    animation:stepIn .5s cubic-bezier(.2,.8,.2,1) backwards;
+  }
+  .proof-example-title{font-weight:800;font-size:13px;color:#06D6A0;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+  .proof-hero{
+    text-align:center;padding:22px 16px;margin-bottom:18px;
+    background:linear-gradient(135deg,rgba(94,231,255,0.07),rgba(139,123,255,0.05));
+    border:1px solid rgba(94,231,255,0.15);border-radius:16px;
+    animation:stepIn .4s ease backwards;
+  }
+  .proof-hero .formula-big{
+    direction:ltr;font-family:'Space Grotesk',monospace;font-size:24px;font-weight:700;
+    color:#fff;letter-spacing:1px;
+    text-shadow:0 0 30px rgba(94,231,255,0.4);
+    margin-bottom:6px;
+  }
+  .proof-hero .formula-name{font-size:12px;color:rgba(255,255,255,0.45);letter-spacing:1px;}
+  .ai-label{
+    display:inline-flex;align-items:center;gap:8px;
+    background:linear-gradient(135deg,rgba(94,231,255,0.15),rgba(139,123,255,0.08));
+    border:1px solid rgba(94,231,255,0.25);
+    border-radius:10px;padding:6px 14px;font-size:12px;color:var(--accent-cyan);
+    margin-bottom:18px;font-weight:600;
+  }
+  .ai-label .pulse-dot{
+    width:7px;height:7px;border-radius:50%;background:#06D6A0;
+    box-shadow:0 0 8px #06D6A0;animation:dotPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+
+  #proof-footer{
+    padding:16px 22px;border-top:1px solid rgba(255,255,255,0.05);
+    font-size:11.5px;color:rgba(255,255,255,0.3);text-align:center;
+    font-family:'Space Grotesk',sans-serif;letter-spacing:.5px;
+    position:relative;z-index:1;
+  }
+
+  /* ── SAVE INDICATOR ── */
+  #save-toast{
+    position:fixed;bottom:70px;right:18px;
+    background:linear-gradient(135deg,#06D6A0,#5ee7ff);color:#04111a;
+    padding:10px 20px;border-radius:14px;font-size:12.5px;font-weight:800;
+    z-index:300;transform:translateY(20px);opacity:0;
+    transition:all .35s cubic-bezier(.2,.9,.25,1.2);pointer-events:none;
+    box-shadow:0 8px 30px rgba(6,214,160,0.4);
+    font-family:'Space Grotesk',sans-serif;
+  }
+  #save-toast.show{transform:translateY(0);opacity:1;}
+
+  /* ── EDIT HINT (double-click tooltip near node) ── */
+  #edit-tooltip{
+    position:fixed;pointer-events:none;z-index:150;
+    background:rgba(94,231,255,0.15);border:1px solid rgba(94,231,255,0.4);
+    color:#5ee7ff;padding:5px 12px;border-radius:8px;font-size:11px;font-weight:700;
+    display:none;backdrop-filter:blur(8px);
+    font-family:'Space Grotesk',sans-serif;
+    animation:tooltipFloat 2s ease-in-out infinite;
+  }
+  @keyframes tooltipFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<canvas id="c"></canvas>
+
+<div id="title-bar">
+  <h1>🪐 کهکشان مفاهیم ریاضی</h1>
+  <p>متوسطه اول تا متوسطه دوم</p>
+</div>
+
+<div id="ui">
+  <button class="ui-btn" onclick="resetView()">🏠 بازگشت به مرکز</button>
+  <button class="ui-btn" onclick="zoomIn()">➕ بزرگ‌نمایی</button>
+  <button class="ui-btn" onclick="zoomOut()">➖ کوچک‌نمایی</button>
+  <button class="ui-btn" onclick="collapseAll()">🔒 بستن همه</button>
+</div>
+
+<div id="info">اسکرول = زوم | درگ = حرکت | کلیک = باز/بسته | Shift+درگ = جابجایی گره | روی گره‌های <b>درخشان ✦</b> کلیک کن تا اثباتش را ببینی</div>
+<div id="admin-badge">✅ حالت مدیر فعال است — برای ویرایش روی هر گره <b>دو بار کلیک</b> کنید</div>
+<button class="ui-btn" id="admin-btn" onclick="openAdminModal()" style="position:fixed;bottom:18px;right:18px;z-index:100;">🔑 ورود مدیر</button>
+<div id="save-toast">✅ ذخیره شد — برای همه قابل مشاهده است</div>
+<div id="edit-tooltip">✏️ دوبار کلیک کنید برای ویرایش</div>
+
+<!-- Admin Modal -->
+<div id="admin-modal">
+  <div class="modal-box">
+    <h3>🔐 ورود به حالت مدیر</h3>
+    <div class="hint">با ورود به حالت مدیر، می‌توانید روی هر گره دوبار کلیک کرده و متن آن را برای همه کاربران ویرایش کنید.</div>
+    <div class="modal-err" id="admin-err"></div>
+    <input type="text" id="admin-user" placeholder="نام کاربری" autocomplete="off">
+    <input type="password" id="admin-pass" placeholder="رمز عبور">
+    <div class="row">
+      <button class="btn-primary" onclick="tryLogin()">ورود</button>
+      <button class="btn-secondary" onclick="closeAdminModal()">انصراف</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="edit-modal">
+  <div class="modal-box">
+    <h3>✏️ ویرایش گره</h3>
+    <div class="hint" id="edit-hint">متن این گره را ویرایش کنید. تغییرات برای همه کاربران ذخیره می‌شود.</div>
+    <textarea id="edit-text"></textarea>
+    <div class="row">
+      <button class="btn-primary" onclick="saveEdit()">💾 ذخیره برای همه</button>
+      <button class="btn-secondary" onclick="closeEditModal()">انصراف</button>
+    </div>
+  </div>
+</div>
+
+<!-- Proof Panel -->
+<div id="proof-panel">
+  <div id="proof-box">
+    <div id="proof-header">
+      <div id="proof-title-wrap">
+        <div id="proof-eyebrow">اثبات گام‌به‌گام</div>
+        <div id="proof-title">عنوان</div>
+      </div>
+      <button id="proof-close" onclick="closeProof()">✕</button>
+    </div>
+    <div id="proof-body">
+      <div id="proof-content"></div>
+    </div>
+    <div id="proof-footer">برای بستن، روی ✕ کلیک کنید یا خارج از پنل را لمس کنید</div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   PROOFS DATABASE — اثبات‌های گام‌به‌گام (آفلاین، بدون نیاز به API)
+   هر کلید بخشی از متن گره است که با آن match می‌شود.
+   هر اثبات شامل: title, formula (نمایش بزرگ)، steps[]، example
+══════════════════════════════════════════════════ */
+const PROOFS = [
+  {
+    match: ['فیثاغورس','a² + b² = c²'],
+    color:'#FF4E6A',
+    title:'قضیه فیثاغورس',
+    formula:'a² + b² = c²',
+    formulaName:'رابطه میان سه ضلع مثلث قائم‌الزاویه',
+    steps:[
+      {title:'فرض مثلث قائم‌الزاویه',body:'یک مثلث قائم‌الزاویه با ضلع‌های قائمه a و b و وتر c در نظر می‌گیریم. می‌خواهیم نشان دهیم مجموع مجذور دو ضلع قائمه برابر مجذور وتر است.'},
+      {title:'ساخت یک مربع بزرگ',body:'چهار نسخه از این مثلث را کنار هم می‌چینیم تا یک مربع بزرگ به ضلع (a+b) بسازیم. در وسط این مربع، یک مربع کوچک‌تر به ضلع c تشکیل می‌شود (چون هر مثلث وتر c دارد).',formula:'مساحت مربع بزرگ = (a+b)²'},
+      {title:'محاسبه مساحت به دو روش',body:'مساحت مربع بزرگ را می‌توان به دو شکل حساب کرد: یک‌بار به صورت (a+b)² و یک‌بار به صورت مجموع مساحت ۴ مثلث به‌علاوه مربع کوچک داخلی به ضلع c.',formula:'(a+b)² = 4×(½ab) + c²'},
+      {title:'باز کردن و ساده‌سازی',body:'سمت چپ را باز می‌کنیم و عبارت 2ab را از هر دو طرف کم می‌کنیم تا به رابطه نهایی برسیم.',formula:'a² + 2ab + b² = 2ab + c²\n⟹ a² + b² = c²'},
+      {title:'نتیجه',body:'∴ در هر مثلث قائم‌الزاویه، مجموع مجذور دو ضلع قائمه همواره برابر مجذور وتر است. این رابطه پایه بسیاری از مفاهیم هندسه تحلیلی مانند فاصله دو نقطه است.'}
+    ],
+    example:{title:'مثال عددی',body:'اگر a=3 و b=4 باشد:\n3² + 4² = 9 + 16 = 25 = 5²\n∴ c = 5 (سه‌تایی فیثاغورسی معروف 3-4-5)'}
+  },
+  {
+    match:['Δ = b²−4ac','x = (−b ± √Δ) / 2a','معادله درجه ۲'],
+    color:'#FF8C42',
+    title:'فرمول حل معادله درجه دوم',
+    formula:'x = (−b ± √(b²−4ac)) / 2a',
+    formulaName:'استخراج فرمول از روش مربع کامل کردن',
+    steps:[
+      {title:'معادله کلی',body:'معادله درجه دوم را به فرم استاندارد در نظر می‌گیریم و می‌خواهیم x را پیدا کنیم.',formula:'ax² + bx + c = 0  (a≠0)'},
+      {title:'تقسیم بر a',body:'برای آنکه ضریب x² برابر ۱ شود، تمام طرفین را بر a تقسیم می‌کنیم.',formula:'x² + (b/a)x + c/a = 0'},
+      {title:'انتقال جمله ثابت',body:'جمله ثابت c/a را به سمت راست منتقل می‌کنیم.',formula:'x² + (b/a)x = −c/a'},
+      {title:'مربع کامل کردن (روش الخوارزمی)',body:'به هر دو طرف، نیمی از ضریب x را به توان دو می‌رسانیم و اضافه می‌کنیم تا سمت چپ به یک مجذور کامل تبدیل شود.',formula:'x² + (b/a)x + (b/2a)² = (b/2a)² − c/a'},
+      {title:'نوشتن سمت چپ به فرم مجذور کامل',body:'سمت چپ را به‌صورت (x + b/2a)² بازنویسی می‌کنیم و سمت راست را روی مخرج مشترک (4a²) ساده می‌کنیم.',formula:'(x + b/2a)² = (b²−4ac) / 4a²'},
+      {title:'گرفتن جذر از دو طرف',body:'از هر دو طرف جذر می‌گیریم. به‌خاطر علامت ± ، دو ریشه به‌دست می‌آید.',formula:'x + b/2a = ± √(b²−4ac) / 2a'},
+      {title:'جداسازی x — نتیجه نهایی',body:'b/2a را به سمت راست منتقل می‌کنیم تا فرمول نهایی به‌دست آید. عبارت Δ=b²−4ac «دلتا» یا «判别式» نامیده می‌شود و علامت آن نوع ریشه‌ها را تعیین می‌کند.',formula:'x = (−b ± √(b²−4ac)) / 2a'}
+    ],
+    example:{title:'مثال عددی',body:'برای x² − 5x + 6 = 0 :\nΔ = (−5)² − 4(1)(6) = 25 − 24 = 1\nx = (5 ± 1) / 2 ⟹ x₁=3 , x₂=2\n∴ بررسی: 3×2=6 و 3+2=5 ✓'}
+  },
+  {
+    match:['(a+b)²'],
+    color:'#FF8C42',
+    title:'اتحاد مربع مجموع دو جمله',
+    formula:'(a+b)² = a² + 2ab + b²',
+    formulaName:'اثبات جبری و هندسی',
+    steps:[
+      {title:'تعریف توان دوم',body:'بر اساس تعریف، (a+b)² یعنی عبارت (a+b) دو بار در خودش ضرب شود.',formula:'(a+b)² = (a+b)(a+b)'},
+      {title:'باز کردن با روش توزیع‌پذیری (FOIL)',body:'هر جمله از پرانتز اول را در هر جمله پرانتز دوم ضرب می‌کنیم.',formula:'= a·a + a·b + b·a + b·b'},
+      {title:'ساده‌سازی',body:'جمله‌های a·b و b·a با هم برابرند (خاصیت جایگذایی ضرب)، پس آن‌ها را جمع می‌کنیم.',formula:'= a² + ab + ab + b² = a² + 2ab + b²'},
+      {title:'اثبات هندسی (روش تصویری)',body:'یک مربع به ضلع (a+b) رسم کنید. این مربع به ۴ بخش تقسیم می‌شود: یک مربع a×a، یک مربع b×b، و دو مستطیل a×b. مجموع مساحت این چهار قطعه برابر مساحت کل مربع است که اثبات بالا را به‌صورت تصویری تایید می‌کند.'}
+    ],
+    example:{title:'مثال عددی',body:'(5+3)² باید برابر 5²+2(5)(3)+3² باشد:\nسمت چپ: 8² = 64\nسمت راست: 25+30+9 = 64 ✓'}
+  },
+  {
+    match:['(a−b)²'],
+    color:'#FF8C42',
+    title:'اتحاد مربع تفاضل دو جمله',
+    formula:'(a−b)² = a² − 2ab + b²',
+    formulaName:'اثبات جبری',
+    steps:[
+      {title:'تعریف توان دوم',body:'(a−b)² یعنی (a−b) در خودش ضرب شود.',formula:'(a−b)² = (a−b)(a−b)'},
+      {title:'باز کردن پرانتزها',body:'هر جمله را در هر جمله دیگر ضرب می‌کنیم. دقت کنید که ضرب دو عدد منفی، مثبت می‌شود.',formula:'= a·a − a·b − b·a + b·b'},
+      {title:'ساده‌سازی',body:'دو جمله −ab و −ba با هم جمع می‌شوند.',formula:'= a² − 2ab + b²'},
+      {title:'رابطه با اتحاد مجموع',body:'این اتحاد را می‌توان از اتحاد (a+b)² نیز استخراج کرد، کافی است b را با −b جایگزین کنیم: (a+(−b))² = a² + 2a(−b) + (−b)² = a² − 2ab + b² ∴ همان نتیجه به‌دست می‌آید.'}
+    ],
+    example:{title:'مثال عددی',body:'(7−2)² باید برابر 7²−2(7)(2)+2² باشد:\nسمت چپ: 5² = 25\nسمت راست: 49−28+4 = 25 ✓'}
+  },
+  {
+    match:['(a+b)(a−b)'],
+    color:'#FF8C42',
+    title:'اتحاد مزدوج (تفاضل مجذورین)',
+    formula:'(a+b)(a−b) = a² − b²',
+    formulaName:'اثبات جبری',
+    steps:[
+      {title:'باز کردن پرانتزها',body:'هر جمله از پرانتز اول را در هر جمله از پرانتز دوم ضرب می‌کنیم.',formula:'(a+b)(a−b) = a·a − a·b + b·a − b·b'},
+      {title:'حذف جمله‌های متقابل',body:'جمله‌های −ab و +ab یکدیگر را خنثی می‌کنند و حذف می‌شوند.',formula:'= a² − ab + ab − b² = a² − b²'},
+      {title:'کاربرد مهم',body:'این اتحاد برای محاسبه سریع ضرب اعداد نزدیک به هم بسیار مفید است، مثلاً 19×21 = (20−1)(20+1) = 400−1 = 399.'}
+    ],
+    example:{title:'مثال عددی',body:'(6+4)(6−4) باید برابر 6²−4² باشد:\nسمت چپ: 10×2 = 20\nسمت راست: 36−16 = 20 ✓'}
+  },
+  {
+    match:['sin²x + cos²x = 1'],
+    color:'#7B2FBE',
+    title:'هویت اساسی مثلثاتی',
+    formula:'sin²x + cos²x = 1',
+    formulaName:'برآمده از قضیه فیثاغورس روی دایره واحد',
+    steps:[
+      {title:'تعریف روی دایره واحد',body:'دایره‌ای به شعاع ۱ و مرکز مبدأ مختصات در نظر بگیرید. برای زاویه x، نقطه P روی دایره دارای مختصات (cos x, sin x) است.',formula:'P = (cos x , sin x)'},
+      {title:'فاصله نقطه P از مرکز',body:'چون P روی دایره به شعاع ۱ قرار دارد، فاصله آن از مبدأ همواره برابر ۱ است.',formula:'OP = √(cos²x + sin²x) = 1'},
+      {title:'به توان دو رساندن',body:'دو طرف رابطه را به توان دو می‌رسانیم تا رادیکال حذف شود.',formula:'cos²x + sin²x = 1²'},
+      {title:'نتیجه',body:'∴ sin²x + cos²x = 1 برای هر مقدار x برقرار است. این رابطه در واقع همان قضیه فیثاغورس است که روی مثلث قائم‌الزاویه‌ای با وتر ۱ (شعاع دایره) و ضلع‌های sin x و cos x پیاده شده است.'}
+    ],
+    example:{title:'مثال عددی',body:'برای x=30°: sin30°=½ و cos30°=√3/2\n(½)² + (√3/2)² = 1/4 + 3/4 = 1 ✓'}
+  },
+  {
+    match:['قانون سینوس'],
+    color:'#7B2FBE',
+    title:'قانون سینوس‌ها',
+    formula:'a/sinA = b/sinB = c/sinC',
+    formulaName:'رابطه بین ضلع‌ها و زوایای مقابل در هر مثلث',
+    steps:[
+      {title:'رسم ارتفاع',body:'در مثلث ABC، از رأس C ارتفاعی به ضلع AB (یا ادامه آن) رسم می‌کنیم و طول آن را h می‌نامیم.'},
+      {title:'نوشتن sin برای دو مثلث قائم‌الزاویه',body:'این ارتفاع، مثلث را به دو مثلث قائم‌الزاویه تقسیم می‌کند. در هر کدام sin زاویه را بر اساس h بنویسیم.',formula:'sinA = h/b  ⟹ h = b·sinA\nsinB = h/a  ⟹ h = a·sinB'},
+      {title:'برابر قرار دادن دو رابطه h',body:'چون هر دو عبارت برابر h هستند، با هم برابرند.',formula:'b·sinA = a·sinB  ⟹  a/sinA = b/sinB'},
+      {title:'تعمیم به ضلع سوم',body:'با تکرار همین استدلال با رسم ارتفاع از رأس دیگر، رابطه برای ضلع c و زاویه C نیز به‌دست می‌آید.',formula:'⟹  a/sinA = b/sinB = c/sinC'},
+      {title:'نتیجه',body:'∴ در هر مثلث، نسبت هر ضلع به سینوس زاویه مقابلش، مقداری ثابت است (که برابر قطر دایره محیطی مثلث نیز می‌باشد).'}
+    ],
+    example:{title:'مثال عددی',body:'اگر A=30°, B=45° و a=10:\nb = a·sinB/sinA = 10×(√2/2)/(1/2) = 10√2 ≈ 14.14'}
+  },
+  {
+    match:['قانون کسینوس'],
+    color:'#7B2FBE',
+    title:'قانون کسینوس‌ها',
+    formula:'a² = b² + c² − 2bc·cosA',
+    formulaName:'تعمیم قضیه فیثاغورس به مثلث‌های غیرقائم‌الزاویه',
+    steps:[
+      {title:'رسم ارتفاع',body:'در مثلث ABC، از رأس C عمودی بر ضلع AB رسم می‌کنیم که آن را به دو قطعه با طول‌های x و (c−x) تقسیم می‌کند، و ارتفاع را h می‌نامیم.'},
+      {title:'نوشتن روابط در مثلث قائم‌الزاویه سمت چپ',body:'با استفاده از تعریف کسینوس و فیثاغورس در مثلث قائم‌الزاویه که شامل زاویه A است:',formula:'x = b·cosA  ,  h² = b² − x²'},
+      {title:'فیثاغورس در مثلث قائم‌الزاویه سمت راست',body:'در مثلث قائم‌الزاویه دیگر، ضلع‌ها h و (c−x) و وتر آن a است.',formula:'a² = h² + (c−x)²'},
+      {title:'جایگذاری و باز کردن',body:'مقدار h² را از مرحله ۲ جایگذاری کرده و (c−x)² را باز می‌کنیم.',formula:'a² = (b²−x²) + c² − 2cx + x²\n= b² + c² − 2cx'},
+      {title:'جایگذاری x = b·cosA و نتیجه نهایی',body:'مقدار x را از مرحله ۲ جایگذاری می‌کنیم تا فرمول نهایی به‌دست آید.',formula:'a² = b² + c² − 2bc·cosA'}
+    ],
+    example:{title:'مثال عددی',body:'اگر b=4, c=5, A=60°:\na² = 16+25−2(4)(5)(½) = 41−20 = 21\na = √21 ≈ 4.58'}
+  },
+  {
+    match:["f'(x) = lim","تعریف مشتق"],
+    color:'#06D6A0',
+    title:'تعریف مشتق (نرخ تغییر لحظه‌ای)',
+    formula:"f'(x) = lim(h→0) [f(x+h) − f(x)] / h",
+    formulaName:'مشتق به‌عنوان شیب خط مماس',
+    steps:[
+      {title:'شیب خط قاطع (وتری)',body:'شیب خطی که از دو نقطه (x, f(x)) و (x+h, f(x+h)) روی نمودار می‌گذرد، با فرمول شیب محاسبه می‌شود.',formula:'شیب قاطع = [f(x+h) − f(x)] / h'},
+      {title:'کوچک کردن h',body:'هر چه h به صفر نزدیک‌تر شود، نقطه دوم به نقطه اول نزدیک‌تر می‌شود و خط قاطع به خط مماس بر منحنی در نقطه x تبدیل می‌شود.'},
+      {title:'حد گرفتن',body:'برای رسیدن به شیب دقیق خط مماس (نه فقط یک تقریب)، از حد عبارت بالا وقتی h→0 استفاده می‌کنیم. این حد، در صورت وجود، مشتق تابع در نقطه x نامیده می‌شود.',formula:"f'(x) = lim(h→0) [f(x+h)−f(x)] / h"},
+      {title:'معنای فیزیکی و هندسی',body:'∴ مشتق در یک نقطه، نشان‌دهنده «شیب خط مماس» بر نمودار تابع در آن نقطه و همچنین «نرخ تغییر لحظه‌ای» مقدار تابع نسبت به متغیر مستقل است (مثلاً سرعت لحظه‌ای = مشتق مکان نسبت به زمان).'}
+    ],
+    example:{title:'مثال عددی برای f(x)=x²',body:"f'(x) = lim(h→0) [(x+h)²−x²]/h\n= lim(h→0) [2xh+h²]/h = lim(h→0)(2x+h) = 2x\n∴ مشتق x² برابر 2x است (که با قاعده d/dx(xⁿ) مطابقت دارد)."}
+  },
+  {
+    match:["d/dx(xⁿ)"],
+    color:'#06D6A0',
+    title:'قاعده توان در مشتق‌گیری',
+    formula:'d/dx(xⁿ) = n·xⁿ⁻¹',
+    formulaName:'اثبات با استفاده از تعریف مشتق و بسط دو جمله‌ای',
+    steps:[
+      {title:'شروع از تعریف مشتق',body:'تابع f(x)=xⁿ را در تعریف مشتق قرار می‌دهیم.',formula:"f'(x) = lim(h→0) [(x+h)ⁿ − xⁿ] / h"},
+      {title:'بسط (x+h)ⁿ با قضیه دو جمله‌ای',body:'بر اساس قضیه دوجمله‌ای نیوتن، (x+h)ⁿ را بسط می‌دهیم. فقط دو جمله اول مهم هستند چون باقی جمله‌ها شامل h² یا توان‌های بالاتر هستند.',formula:'(x+h)ⁿ = xⁿ + n·xⁿ⁻¹h + (جمله‌های شامل h² و بالاتر)'},
+      {title:'جایگذاری و حذف xⁿ',body:'با جایگذاری در صورت کسر، جمله‌های xⁿ یکدیگر را حذف می‌کنند.',formula:'[(x+h)ⁿ−xⁿ]/h = n·xⁿ⁻¹ + h·(جمله‌های باقی)'},
+      {title:'گرفتن حد h→0',body:'وقتی h به صفر می‌رود، تمام جمله‌هایی که h در آن‌ها ضرب شده، صفر می‌شوند و تنها جمله اول باقی می‌ماند.',formula:"f'(x) = n·xⁿ⁻¹"}
+    ],
+    example:{title:'مثال عددی',body:'برای f(x)=x⁵:\nf\'(x) = 5x⁴\nدر نقطه x=2: f\'(2) = 5×16 = 80'}
+  },
+  {
+    match:["d/dx(sinx)"],
+    color:'#06D6A0',
+    title:'مشتق تابع sin x',
+    formula:'d/dx(sinx) = cosx',
+    formulaName:'اثبات با تعریف مشتق و اتحادهای مثلثاتی',
+    steps:[
+      {title:'شروع از تعریف مشتق',body:'تابع f(x)=sinx را در تعریف مشتق قرار می‌دهیم.',formula:"f'(x) = lim(h→0) [sin(x+h) − sinx] / h"},
+      {title:'استفاده از فرمول جمع زوایا',body:'sin(x+h) را با اتحاد sin(A+B)=sinA·cosB+cosA·sinB باز می‌کنیم.',formula:'sin(x+h) = sinx·cosh + cosx·sinh'},
+      {title:'جایگذاری و گروه‌بندی',body:'عبارت را در صورت کسر جایگذاری کرده و جمله‌های sinx را گروه‌بندی می‌کنیم.',formula:'[sinx(cosh−1) + cosx·sinh] / h\n= sinx·[(cosh−1)/h] + cosx·[sinh/h]'},
+      {title:'استفاده از حدهای پایه',body:'دو حد معروف زیر در حساب دیفرانسیل ثابت شده‌اند:',formula:'lim(h→0) sinh/h = 1\nlim(h→0) (cosh−1)/h = 0'},
+      {title:'نتیجه‌گیری',body:'با جایگذاری این دو حد، جمله اول صفر و جمله دوم برابر cosx می‌شود.',formula:"f'(x) = sinx·(0) + cosx·(1) = cosx"}
+    ],
+    example:{title:'مثال عددی',body:'در x=0: مشتق sin برابر cos(0)=1 است؛ یعنی شیب نمودار sinx در مبدأ برابر ۱ می‌باشد (خط y=x مماس بر sinx در صفر است).'}
+  },
+  {
+    match:['∫xⁿdx'],
+    color:'#4361EE',
+    title:'فرمول انتگرال توان',
+    formula:'∫xⁿdx = xⁿ⁺¹/(n+1) + C',
+    formulaName:'اثبات با استفاده از معکوس عملیات مشتق‌گیری',
+    steps:[
+      {title:'انتگرال‌گیری معکوس مشتق‌گیری است',body:'انتگرال نامعین یک تابع، یافتن تابعی است که مشتق آن برابر تابع اصلی باشد. پس کافی است تابعی پیدا کنیم که مشتقش xⁿ شود.'},
+      {title:'پیشنهاد یک تابع آزمایشی',body:'فرض می‌کنیم F(x) = xⁿ⁺¹/(n+1) و مشتق آن را با قاعده توان حساب می‌کنیم.',formula:"F'(x) = d/dx[xⁿ⁺¹/(n+1)] = (n+1)/(n+1) · xⁿ = xⁿ"},
+      {title:'تایید درستی',body:'چون F\'(x)=xⁿ، طبق قضیه اساسی حساب دیفرانسیل و انتگرال، F(x) یک پادمشتق (انتگرال‌نما) برای xⁿ است.'},
+      {title:'افزودن ثابت انتگرال‌گیری C',body:'مشتق هر تابع ثابت برابر صفر است، پس F(x)+C نیز مشتقش xⁿ خواهد بود، برای هر مقدار ثابت C. به همین دلیل C به جواب اضافه می‌شود.',formula:'∫xⁿdx = xⁿ⁺¹/(n+1) + C   (n≠−1)'},
+      {title:'محدودیت n=−1',body:'وقتی n=−1، مخرج (n+1) صفر می‌شود و فرمول معنا ندارد. در این حالت ∫(1/x)dx = ln|x|+C است که جداگانه اثبات می‌شود.'}
+    ],
+    example:{title:'مثال عددی',body:'∫x³dx = x⁴/4 + C\nبررسی: مشتق x⁴/4 برابر 4x³/4 = x³ ✓'}
+  },
+  {
+    match:['∫eˣdx'],
+    color:'#4361EE',
+    title:'انتگرال تابع نمایی eˣ',
+    formula:'∫eˣdx = eˣ + C',
+    formulaName:'اثبات با استفاده از خاصیت ویژه تابع نمایی',
+    steps:[
+      {title:'خاصیت منحصربه‌فرد eˣ',body:'تابع eˣ ویژگی خاصی دارد: مشتق آن دقیقاً برابر خودش است. این موضوع را با تعریف مشتق می‌توان نشان داد و در اینجا به‌عنوان پایه استفاده می‌شود.',formula:'d/dx(eˣ) = eˣ'},
+      {title:'پیدا کردن پادمشتق',body:'برای انتگرال‌گیری، باید تابعی بیابیم که مشتقش eˣ باشد. از مرحله قبل می‌دانیم خود تابع eˣ این ویژگی را دارد.'},
+      {title:'افزودن ثابت C',body:'مانند هر انتگرال نامعین دیگر، چون مشتق ثابت صفر است، C به جواب اضافه می‌شود.',formula:'∫eˣdx = eˣ + C'}
+    ],
+    example:{title:'مثال عددی',body:'∫(2eˣ)dx = 2eˣ + C\nمساحت زیر نمودار eˣ از x=0 تا x=1: ∫₀¹eˣdx = e¹−e⁰ = e−1 ≈ 1.718'}
+  },
+  {
+    match:['P(A∪B)'],
+    color:'#F72585',
+    title:'قانون اجتماع دو پیشامد',
+    formula:'P(A∪B) = P(A) + P(B) − P(A∩B)',
+    formulaName:'اصل شمول و عدم‌شمول (Inclusion-Exclusion)',
+    steps:[
+      {title:'مشکل شمارش دوباره',body:'اگر بخواهیم احتمال «A یا B» را با جمع ساده P(A)+P(B) حساب کنیم، حالت‌هایی که در هر دو پیشامد A و B مشترک هستند (یعنی A∩B) را دو بار شمرده‌ایم.'},
+      {title:'نمودار venn',body:'با کشیدن دو دایره متقاطع (نمودار ون)، ناحیه اشتراک A∩B در هر دو دایره وجود دارد. وقتی مساحت هر دایره را جمع می‌کنیم، این ناحیه مشترک دو بار حساب می‌شود.'},
+      {title:'تفریق ناحیه تکراری',body:'برای رفع شمارش دوبل، یک‌بار مقدار P(A∩B) را از مجموع کم می‌کنیم تا هر ناحیه فقط یک‌بار شمارش شده باشد.',formula:'P(A∪B) = P(A) + P(B) − P(A∩B)'},
+      {title:'حالت خاص: پیشامدهای ناسازگار',body:'اگر A و B هیچ نقطه مشترکی نداشته باشند (ناسازگار)، P(A∩B)=0 و فرمول به P(A∪B)=P(A)+P(B) ساده می‌شود.'}
+    ],
+    example:{title:'مثال عددی',body:'تاس بریزید. A={عدد زوج}={2,4,6} و B={عدد بزرگ‌تر از 3}={4,5,6}.\nP(A)=3/6, P(B)=3/6, P(A∩B)=2/6 (اعداد 4 و 6)\nP(A∪B) = 3/6+3/6−2/6 = 4/6 = 2/3'}
+  },
+  {
+    match:['احتمال شرطی'],
+    color:'#F72585',
+    title:'احتمال شرطی',
+    formula:'P(A|B) = P(A∩B) / P(B)',
+    formulaName:'احتمال رخداد A با علم به اینکه B رخ داده است',
+    steps:[
+      {title:'تغییر فضای نمونه',body:'وقتی می‌دانیم پیشامد B قطعاً رخ داده، فضای نمونه دیگر کل حالت‌های ممکن نیست، بلکه فقط حالت‌هایی است که B در آن‌ها اتفاق افتاده.'},
+      {title:'شمارش حالات مطلوب در فضای جدید',body:'از بین حالت‌های B، فقط آن‌هایی که هم‌زمان A نیز رخ داده‌اند (یعنی A∩B) برای ما «مطلوب» هستند.'},
+      {title:'نوشتن نسبت بر اساس احتمال کلاسیک',body:'احتمال شرطی برابر است با: (تعداد حالات A∩B) تقسیم بر (تعداد حالات B). با تقسیم صورت و مخرج بر تعداد کل حالات فضای نمونه اصلی، عبارت به صورت احتمال نوشته می‌شود.',formula:'P(A|B) = n(A∩B)/n(B) = [n(A∩B)/n(Ω)] / [n(B)/n(Ω)] = P(A∩B)/P(B)'}
+    ],
+    example:{title:'مثال عددی',body:'یک تاس می‌ریزیم. B={عدد زوج}، A={عدد بزرگ‌تر از 4}.\nP(A∩B)=P({6})=1/6 , P(B)=3/6\nP(A|B) = (1/6)/(3/6) = 1/3'}
+  },
+  {
+    match:['نسبت تشابه'],
+    color:'#FF8C42',
+    title:'رابطه نسبت تشابه و نسبت مساحت',
+    formula:'نسبت مساحت = (نسبت طول)²',
+    formulaName:'اثبات با استفاده از فرمول مساحت مثلث',
+    steps:[
+      {title:'دو مثلث متشابه',body:'دو مثلث متشابه با نسبت تشابه k در نظر بگیرید؛ یعنی هر ضلع مثلث دوم، k برابر ضلع نظیرش در مثلث اول است.'},
+      {title:'نوشتن مساحت هر دو مثلث',body:'فرض کنید مثلث اول قاعده a و ارتفاع h دارد. در مثلث دوم متشابه، قاعده برابر ka و ارتفاع برابر kh خواهد بود (چون تمام طول‌ها به نسبت k بزرگ شده‌اند).',formula:'مساحت۱ = ½ah\nمساحت۲ = ½(ka)(kh) = k²(½ah)'},
+      {title:'محاسبه نسبت مساحت',body:'با تقسیم مساحت دو مثلث بر هم:',formula:'مساحت۲/مساحت۱ = k²(½ah)/(½ah) = k²'},
+      {title:'نتیجه',body:'∴ اگر نسبت طول‌های دو شکل متشابه برابر k باشد، نسبت مساحت‌های آن‌ها برابر k² است. این قاعده برای هر شکل متشابه (نه فقط مثلث) صادق است، چون هر شکل را می‌توان به مثلث‌ها تقسیم کرد.'}
+    ],
+    example:{title:'مثال عددی',body:'اگر نسبت تشابه دو مثلث k=3 باشد (اضلاع مثلث دوم سه برابر مثلث اول)، نسبت مساحت آن‌ها برابر 3²=9 خواهد بود.'}
+  },
+  {
+    match:['ترکیب: nCr','nCr ='],
+    color:'#F72585',
+    title:'فرمول ترکیب (nCr)',
+    formula:'nCr = n! / (r!(n−r)!)',
+    formulaName:'اثبات با حذف اثر ترتیب از جایگشت',
+    steps:[
+      {title:'یادآوری جایگشت (nPr)',body:'تعداد روش‌های انتخاب r عضو از n عضو «با در نظر گرفتن ترتیب» برابر nPr است.',formula:'nPr = n!/(n−r)!'},
+      {title:'تفاوت ترکیب با جایگشت',body:'در ترکیب، ترتیب اهمیت ندارد. مثلاً انتخاب {A,B,C} همان انتخاب {C,B,A} است. اما در nPr، تمام چیدمان‌های مختلف این r عضو به‌صورت جدا شمرده شده‌اند.'},
+      {title:'شمارش تعداد چیدمان‌های تکراری',body:'هر گروه r عضوی، به تعداد r! روش مختلف می‌تواند چیده شود (جایگشت همان r عضو در کنار هم). یعنی در nPr، هر «گروه» دقیقاً r! بار تکراری شمرده شده است.'},
+      {title:'تقسیم برای حذف تکرار',body:'برای به‌دست آوردن تعداد گروه‌های واقعی (بدون توجه به ترتیب)، کافی است nPr را بر r! تقسیم کنیم.',formula:'nCr = nPr / r! = [n!/(n−r)!] / r! = n!/(r!(n−r)!)'}
+    ],
+    example:{title:'مثال عددی',body:'تعداد روش‌های انتخاب 2 نفر از 4 نفر برای یک کمیته (بدون ترتیب):\n4C2 = 4!/(2!×2!) = 24/(2×2) = 6'}
+  },
+  {
+    match:['طول کمان'],
+    color:'#00B4D8',
+    title:'فرمول طول کمان دایره',
+    formula:'طول کمان = (θ/360) × 2πr',
+    formulaName:'اثبات با تناسب نسبت زاویه به محیط کل',
+    steps:[
+      {title:'محیط کل دایره',body:'محیط کل یک دایره به شعاع r برابر 2πr است و این محیط متناظر با زاویه مرکزی کامل ۳۶۰ درجه می‌باشد.',formula:'محیط کل ↔ 360°'},
+      {title:'برقراری تناسب',body:'طول کمان l متناظر با زاویه مرکزی θ است. چون طول کمان با زاویه مرکزی متناسب است (تناسب مستقیم)، می‌توان رابطه زیر را نوشت:',formula:'l / 2πr = θ / 360°'},
+      {title:'حل برای l',body:'با ضرب طرفین در 2πr، فرمول نهایی طول کمان به‌دست می‌آید.',formula:'l = (θ/360°) × 2πr'}
+    ],
+    example:{title:'مثال عددی',body:'برای دایره‌ای با r=6 و زاویه مرکزی θ=60°:\nl = (60/360)×2π(6) = (1/6)×12π = 2π ≈ 6.28'}
+  },
+  {
+    match:['مساحت قطاع'],
+    color:'#00B4D8',
+    title:'فرمول مساحت قطاع دایره',
+    formula:'مساحت قطاع = (θ/360) × πr²',
+    formulaName:'اثبات با تناسب نسبت زاویه به مساحت کل',
+    steps:[
+      {title:'مساحت کل دایره',body:'مساحت کل دایره به شعاع r برابر πr² است که متناظر با زاویه مرکزی کامل ۳۶۰ درجه است.',formula:'مساحت کل ↔ 360°'},
+      {title:'برقراری تناسب',body:'قطاع دایره با زاویه مرکزی θ، بخشی از کل دایره است. مساحت قطاع با زاویه مرکزی متناسب است.',formula:'مساحت قطاع / πr² = θ / 360°'},
+      {title:'حل برای مساحت قطاع',body:'با ضرب طرفین در πr²، فرمول نهایی به‌دست می‌آید.',formula:'مساحت قطاع = (θ/360°) × πr²'}
+    ],
+    example:{title:'مثال عددی',body:'برای r=4 و θ=90° (یک‌چهارم دایره):\nمساحت = (90/360)×π(4²) = (1/4)×16π = 4π ≈ 12.57'}
+  },
+  {
+    match:['واریانس'],
+    color:'#00B4D8',
+    title:'فرمول واریانس',
+    formula:'σ² = Σ(xᵢ−x̄)² / n',
+    formulaName:'سنجش پراکندگی داده‌ها حول میانگین',
+    steps:[
+      {title:'هدف: اندازه‌گیری پراکندگی',body:'می‌خواهیم عددی بسازیم که نشان دهد داده‌ها چقدر از میانگین (x̄) دور هستند. اولین ایده، میانگین فاصله‌ها (xᵢ−x̄) است.'},
+      {title:'چرا میانگین انحراف‌ها کار نمی‌کند',body:'مجموع انحراف‌های (xᵢ−x̄) همیشه برابر صفر است، چون مقادیر بالاتر و پایین‌تر از میانگین یکدیگر را خنثی می‌کنند. این یعنی معیار خوبی برای پراکندگی نیست.',formula:'Σ(xᵢ−x̄) = 0   (همیشه)'},
+      {title:'به توان دو رساندن انحراف‌ها',body:'برای حذف اثر علامت منفی، هر انحراف را به توان دو می‌رسانیم. این کار باعث می‌شود مقادیر دور از میانگین (مثبت یا منفی) همیشه سهم مثبت داشته باشند و دورتر بودن، تاثیر بیشتری بگذارد.',formula:'(xᵢ−x̄)² ≥ 0  برای همه i'},
+      {title:'میانگین‌گیری',body:'سرانجام، میانگین این مجذورها را می‌گیریم تا یک عدد واحد به‌عنوان شاخص پراکندگی به‌دست آید.',formula:'σ² = (1/n) Σ(xᵢ−x̄)²'}
+    ],
+    example:{title:'مثال عددی',body:'داده‌ها: 2,4,6 → میانگین=4\nانحراف‌ها: −2,0,2 → مجذورها: 4,0,4\nواریانس = (4+0+4)/3 = 8/3 ≈ 2.67'}
+  },
+  {
+    match:['انحراف معیار'],
+    color:'#00B4D8',
+    title:'انحراف معیار',
+    formula:'σ = √واریانس',
+    formulaName:'بازگرداندن واحد اندازه‌گیری به مقیاس اصلی',
+    steps:[
+      {title:'مشکل واحد در واریانس',body:'در محاسبه واریانس، انحراف‌ها به توان دو رسیده‌اند، پس واحد آن نیز به توان دو می‌رود. مثلاً اگر داده‌ها بر حسب «متر» باشند، واریانس بر حسب «متر مربع» خواهد بود که قابل مقایسه مستقیم با داده‌های اصلی نیست.'},
+      {title:'راه‌حل: جذر گرفتن',body:'برای بازگرداندن واحد به حالت اولیه (مثلاً متر به‌جای متر مربع)، از واریانس جذر می‌گیریم.',formula:'σ = √σ² = √[(1/n)Σ(xᵢ−x̄)²]'},
+      {title:'نتیجه',body:'∴ انحراف معیار، معیاری از پراکندگی داده‌ها است که با همان واحد داده‌های اصلی بیان می‌شود و قابل تفسیر مستقیم است.'}
+    ],
+    example:{title:'مثال عددی',body:'با واریانس 8/3 از مثال قبل:\nσ = √(8/3) ≈ √2.67 ≈ 1.63'}
+  },
+  {
+    match:['V=π∫','حجم دوران'],
+    color:'#4361EE',
+    title:'حجم جسم دوران (روش دیسک)',
+    formula:'V = π∫ₐᵇ f(x)² dx',
+    formulaName:'اثبات با جمع بی‌نهایت دیسک نازک',
+    steps:[
+      {title:'دوران منحنی حول محور x',body:'وقتی نمودار تابع y=f(x) بین x=a و x=b حول محور x بچرخد، جسمی سه‌بعدی ساخته می‌شود.'},
+      {title:'تقسیم به دیسک‌های نازک',body:'این جسم را به تعداد زیادی دیسک نازک عمود بر محور x تقسیم می‌کنیم. هر دیسک، یک استوانه بسیار کوتاه با شعاع f(x) و ضخامت Δx است.',formula:'حجم هر دیسک ≈ π[f(x)]² · Δx'},
+      {title:'جمع زدن حجم همه دیسک‌ها',body:'حجم کل تقریباً برابر مجموع حجم تمام این دیسک‌هاست.',formula:'V ≈ Σ π[f(x)]² Δx'},
+      {title:'حد بی‌نهایت ⟹ انتگرال',body:'وقتی تعداد دیسک‌ها به سمت بی‌نهایت برود و Δx→0، این مجموع به انتگرال معین تبدیل می‌شود (تعریف انتگرال ریمان).',formula:'V = lim Σ π[f(x)]²Δx = π∫ₐᵇ[f(x)]² dx'}
+    ],
+    example:{title:'مثال عددی',body:'دوران y=√x حول محور x از x=0 تا x=4:\nV = π∫₀⁴(√x)²dx = π∫₀⁴x dx = π[x²/2]₀⁴ = π(8) = 8π'}
+  },
+  {
+    match:['قضیه اساسی'],
+    color:'#4361EE',
+    title:'قضیه اساسی حساب دیفرانسیل و انتگرال',
+    formula:'∫ₐᵇ f(x)dx = F(b) − F(a)',
+    formulaName:'پل میان مساحت زیر نمودار و پادمشتق',
+    steps:[
+      {title:'تعریف تابع مساحت',body:'فرض کنید A(x) مساحت زیر نمودار f از نقطه a تا x باشد. می‌خواهیم رابطه A(x) را با f(x) پیدا کنیم.',formula:'A(x) = ∫ₐˣ f(t)dt'},
+      {title:'بررسی نرخ تغییر A(x)',body:'وقتی x را کمی (به اندازه h) افزایش دهیم، مساحت اضافه‌شده A(x+h)−A(x) تقریباً برابر مساحت یک مستطیل باریک به ارتفاع f(x) و عرض h است.',formula:'A(x+h) − A(x) ≈ f(x)·h'},
+      {title:'گرفتن حد و یافتن مشتق A',body:'با تقسیم بر h و گرفتن حد h→0، نتیجه می‌گیریم که مشتق تابع مساحت برابر خود تابع f است.',formula:"A'(x) = lim(h→0)[A(x+h)−A(x)]/h = f(x)"},
+      {title:'نتیجه‌گیری: A یک پادمشتق f است',body:'چون A\'(x)=f(x)، پس A(x) یکی از پادمشتق‌های f است. اگر F(x) هر پادمشتق دیگری از f باشد، A(x) و F(x) فقط با یک ثابت تفاوت دارند: A(x)=F(x)+C.'},
+      {title:'محاسبه مقدار ثابت و نتیجه نهایی',body:'با قرار دادن x=a داریم A(a)=0 (مساحت از a تا a صفر است)، پس C=−F(a). در نتیجه A(x)=F(x)−F(a)، و با x=b:',formula:'∫ₐᵇf(x)dx = A(b) = F(b) − F(a)'}
+    ],
+    example:{title:'مثال عددی',body:'∫₁³x²dx با F(x)=x³/3:\n= F(3)−F(1) = 27/3 − 1/3 = 26/3 ≈ 8.67'}
+  }
+];
+
+/* تابع پیدا کردن اثبات مرتبط با یک متن گره */
+function findProof(label){
+  for(const p of PROOFS){
+    if(p.match.some(k=>label.includes(k))) return p;
+  }
+  return null;
+}
+
+/* فهرست کلیدواژه‌هایی که برای تشخیص "قابل اثبات بودن" استفاده می‌شوند */
+const PROVABLE_KEYWORDS = PROOFS.flatMap(p=>p.match);
+
+/* ══════════════════════════════════════════════════
+   PARTICLES / NEBULA BACKGROUND
+══════════════════════════════════════════════════ */
+const bgCanvas = document.getElementById('bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+bgCanvas.width = window.innerWidth;
+bgCanvas.height = window.innerHeight;
+
+const STARS = Array.from({length:260},()=>({
+  x:Math.random()*bgCanvas.width,
+  y:Math.random()*bgCanvas.height,
+  r:Math.random()*1.6+0.2,
+  speed:Math.random()*0.15+0.02,
+  alpha:Math.random()*0.7+0.1,
+  pulse:Math.random()*Math.PI*2,
+  hue: Math.random()<0.15 ? (Math.random()<0.5?'cyan':'violet') : 'white'
+}));
+
+// floating "math symbol" particles drifting slowly
+const SYMBOLS = ['∫','∑','π','√','∞','Δ','θ','∂','≈','÷','×','∇','φ','λ'];
+const FLOATERS = Array.from({length:22},()=>({
+  x:Math.random()*bgCanvas.width,
+  y:Math.random()*bgCanvas.height,
+  vx:(Math.random()-0.5)*0.06,
+  vy:(Math.random()-0.5)*0.06,
+  size: Math.random()*18+10,
+  alpha: Math.random()*0.06+0.02,
+  sym: SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)],
+  rot: Math.random()*Math.PI*2,
+  vr: (Math.random()-0.5)*0.0015
+}));
+
+function drawBg(){
+  bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+  const t=Date.now()*0.001;
+
+  // nebula glows
+  const g1=bgCtx.createRadialGradient(bgCanvas.width*.25,bgCanvas.height*.3,0,bgCanvas.width*.25,bgCanvas.height*.3,520);
+  g1.addColorStop(0,'rgba(94,231,255,0.05)');g1.addColorStop(1,'transparent');
+  bgCtx.fillStyle=g1;bgCtx.fillRect(0,0,bgCanvas.width,bgCanvas.height);
+  const g2=bgCtx.createRadialGradient(bgCanvas.width*.75,bgCanvas.height*.7,0,bgCanvas.width*.75,bgCanvas.height*.7,460);
+  g2.addColorStop(0,'rgba(139,123,255,0.045)');g2.addColorStop(1,'transparent');
+  bgCtx.fillStyle=g2;bgCtx.fillRect(0,0,bgCanvas.width,bgCanvas.height);
+
+  // floating symbols
+  FLOATERS.forEach(f=>{
+    f.x+=f.vx;f.y+=f.vy;f.rot+=f.vr;
+    if(f.x<-30)f.x=bgCanvas.width+30; if(f.x>bgCanvas.width+30)f.x=-30;
+    if(f.y<-30)f.y=bgCanvas.height+30; if(f.y>bgCanvas.height+30)f.y=-30;
+    bgCtx.save();
+    bgCtx.translate(f.x,f.y);bgCtx.rotate(f.rot);
+    bgCtx.font=`${f.size}px 'Space Grotesk', monospace`;
+    bgCtx.fillStyle=`rgba(94,231,255,${f.alpha})`;
+    bgCtx.textAlign='center';bgCtx.textBaseline='middle';
+    bgCtx.fillText(f.sym,0,0);
+    bgCtx.restore();
+  });
+
+  // stars
+  STARS.forEach(s=>{
+    const a=s.alpha*(0.7+0.3*Math.sin(t*s.speed*10+s.pulse));
+    bgCtx.beginPath();
+    bgCtx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    const color = s.hue==='cyan' ? `rgba(94,231,255,${a})` : s.hue==='violet' ? `rgba(139,123,255,${a})` : `rgba(200,220,255,${a})`;
+    bgCtx.fillStyle=color;
+    bgCtx.fill();
+  });
+
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+/* ══════════════════════════════════════════════════
+   MAIN CANVAS
+══════════════════════════════════════════════════ */
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+let W=window.innerWidth,H=window.innerHeight;
+canvas.width=W;canvas.height=H;
+
+let tx=W/2,ty=H/2,scale=0.55;
+let dragging=false,lastX,lastY,moved=false;
+let animT=0;
+
+const BRANCH_COLORS=['#FF4E6A','#FF8C42','#FFD166','#06D6A0','#00B4D8','#4361EE','#7B2FBE','#C77DFF','#F72585'];
+const CENTER_R=90;
+const BRANCH_DIST=340;
+
+function isProvable(label){
+  return PROVABLE_KEYWORDS.some(k=>label.includes(k));
+}
+
+/* ══════════════════════════════════════════════════
+   PERSISTENT STORAGE (shared across all users)
+══════════════════════════════════════════════════ */
+async function loadEdits(){
+  try{
+    const result=await window.storage.get('math-map-edits-v2',true);
+    if(result&&result.value){
+      const edits=JSON.parse(result.value);
+      applyEdits(edits);
+    }
+  }catch(e){/* no edits yet */}
+}
+
+async function saveEdits(){
+  const edits={};
+  BRANCHES.forEach((b,bi)=>{
+    edits[`branch_${bi}`]=b.label;
+    b.subs.forEach((s,si)=>{
+      edits[`sub_${bi}_${si}`]=s.label;
+      if(s.leafNodes) s.leafNodes.forEach((l,li)=>{
+        edits[`leaf_${bi}_${si}_${li}`]=l.label;
+      });
+    });
+  });
+  try{
+    await window.storage.set('math-map-edits-v2',JSON.stringify(edits),true);
+    showToast();
+  }catch(e){console.error(e);}
+}
+
+function applyEdits(edits){
+  BRANCHES.forEach((b,bi)=>{
+    if(edits[`branch_${bi}`]!==undefined) b.label=edits[`branch_${bi}`];
+    b.subs.forEach((s,si)=>{
+      if(edits[`sub_${bi}_${si}`]!==undefined) s.label=edits[`sub_${bi}_${si}`];
+      if(s.leafNodes) s.leafNodes.forEach((l,li)=>{
+        if(edits[`leaf_${bi}_${si}_${li}`]!==undefined) l.label=edits[`leaf_${bi}_${si}_${li}`];
+      });
+    });
+  });
+}
+
+function showToast(){
+  const t=document.getElementById('save-toast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+/* ══════════════════════════════════════════════════
+   DATA
+══════════════════════════════════════════════════ */
+const BRANCHES=[
+  {label:'اعداد و\nمحاسبات',color:BRANCH_COLORS[0],subs:[
+    {label:'اعداد صحیح و گویا',leaves:['جمع و تفریق اعداد صحیح','ضرب و تقسیم اعداد منفی','اعداد گویا: a/b','مقایسه و ترتیب اعداد']},
+    {label:'توان و جذر',leaves:['aᵏ = a×a×...×a (k بار)','a⁻ⁿ = 1/aⁿ','aᵘ × aᵛ = aᵘ⁺ᵛ','(aᵘ)ᵛ = aᵘᵛ','√a × √b = √(ab)','جذر تقریبی: روش هندسی']},
+    {label:'نسبت و تناسب',leaves:['نسبت a:b','تناسب a/b = c/d','ضرب وسط‌ها = ضرب طرف‌ها','تناسب مستقیم y=kx','تناسب معکوس y=k/x']},
+    {label:'درصد',leaves:['درصد = کسر از ۱۰۰','درصد افزایش/کاهش','تخفیف و سود','درصد ترکیبی']},
+    {label:'عددهای اعشاری',leaves:['جمع و تفریق اعشاری','ضرب و تقسیم اعشاری','گرد کردن اعداد','اعشار متناوب به کسر']},
+    {label:'علامت علمی',leaves:['نماد a×10ⁿ','تبدیل عدد بزرگ به علمی','تبدیل عدد کوچک به علمی','محاسبات با نماد علمی']},
+  ]},
+  {label:'جبر و معادلات',color:BRANCH_COLORS[1],subs:[
+    {label:'عبارت‌های جبری',leaves:['متغیر و ضریب و جمله','جمله‌های مشابه','ساده‌سازی عبارت','جمع و تفریق چندجمله‌ای‌ها']},
+    {label:'اتحادها',leaves:['(a+b)² = a²+2ab+b²','(a−b)² = a²−2ab+b²','(a+b)(a−b) = a²−b²','(a+b+c)² = a²+b²+c²+2ab+2ac+2bc','اتحاد مزدوج']},
+    {label:'تجزیه',leaves:['عامل مشترک‌گیری','تجزیه با اتحاد','تجزیه ax²+bx+c','تجزیه به روش گروه‌بندی']},
+    {label:'معادله درجه ۱',leaves:['ax+b=0 ⟹ x=−b/a','معادله با کسر','معادله با پرانتز','معادلات دو مجهولی (حذف و جایگذاری)']},
+    {label:'معادله درجه ۲',leaves:['ax²+bx+c=0','Δ = b²−4ac','x = (−b ± √Δ) / 2a','حالت‌های Δ>0 ، Δ=0 ، Δ<0','رابطه ریشه‌ها: x₁+x₂=−b/a ، x₁x₂=c/a']},
+    {label:'نامعادله',leaves:['نامعادله درجه ۱','تغییر جهت با ضرب در عدد منفی','نامعادله درجه ۲ و محور علامت','نمایش روی محور اعداد']},
+  ]},
+  {label:'توابع و\nنمودارها',color:BRANCH_COLORS[2],subs:[
+    {label:'مفهوم تابع',leaves:['تابع: رابطه‌ی یک‌به‌یک یا چندبه‌یک','دامنه و برد','نمایش با جدول، نمودار، ضابطه','آزمون خط عمودی']},
+    {label:'تابع خطی',leaves:['y = mx + b','m = شیب = Δy/Δx','b = عرض از مبدأ','خطوط موازی: شیب برابر','خطوط عمود: m₁×m₂=−1']},
+    {label:'تابع درجه ۲',leaves:['y = ax² + bx + c','رأس: x = −b/2a','محور تقارن x = −b/2a','اگر a>0 رو به بالا، a<0 رو به پایین','نقاط تقاطع با محورها']},
+    {label:'دستگاه معادلات',leaves:['روش حذفی','روش جایگذاری','حل گرافیکی (تقاطع دو خط)','بدون جواب / بی‌شمار جواب']},
+    {label:'تابع توان و ریشه',leaves:['y = xⁿ','y = √x (دامنه x≥0)','تقارن توابع زوج و فرد','رفتار نمودار توان‌های مختلف']},
+  ]},
+  {label:'هندسه:\nمثلث',color:BRANCH_COLORS[3],subs:[
+    {label:'زاویه‌ها',leaves:['زاویه حاده، قائمه، منفرجه','زاویه‌های متقابل به رأس','زاویه‌های متناظر و متبادل (خطوط موازی)','مجموع زوایای داخلی n ضلعی = (n−2)×۱۸۰°']},
+    {label:'مثلث',leaves:['مجموع زوایای داخلی = ۱۸۰°','نامساوی مثلث','میانه، ارتفاع، نیمساز، عمودمنصف','مرکز ثقل، محاط، محیط، متعامد']},
+    {label:'قضیه فیثاغورس',icon:'rightTriangle',leaves:['a² + b² = c² (در مثلث قائم‌الزاویه)','کاربرد در فاصله دو نقطه','سه‌تایی فیثاغورسی (3,4,5)','معکوس قضیه فیثاغورس']},
+    {label:'تشابه و تطابق',icon:'similarTriangles',leaves:['شرط تشابه AA / SAS / SSS','نسبت تشابه و نسبت مساحت = مجذور نسبت طول','شرط تطابق مثلث‌ها','کاربرد در نقشه و مقیاس']},
+    {label:'چندضلعی‌ها',icon:'polygons',leaves:['متوازی‌الاضلاع، مستطیل، لوزی، مربع','ذوزنقه و میانه آن','چندضلعی منتظم','مساحت چندضلعی‌ها']},
+  ]},
+  {label:'هندسه:\nدایره',color:BRANCH_COLORS[4],subs:[
+    {label:'دایره',icon:'circleArc',leaves:['محیط = 2πr','مساحت = πr²','طول کمان = (θ/360)×2πr','مساحت قطاع = (θ/360)×πr²','زاویه مرکزی و محاطی']},
+    {label:'مساحت شکل‌ها',icon:'shapesArea',leaves:['مستطیل: a×b','مثلث: (قاعده×ارتفاع)/2','ذوزنقه: ((a+b)/2)×h','لوزی: (قطر۱×قطر۲)/2']},
+    {label:'حجم و سطح اجسام',icon:'solid3d',anim:'rotate3d',leaves:['مکعب مستطیل: V=a×b×c','استوانه: V=πr²h','مخروط: V=(1/3)πr²h','کره: V=(4/3)πr³ و S=4πr²','هرم: V=(1/3)×مساحت قاعده×ارتفاع']},
+    {label:'هندسه تحلیلی',icon:'coordPlane',leaves:['فاصله دو نقطه: d=√((x₂−x₁)²+(y₂−y₁)²)','نقطه وسط: ((x₁+x₂)/2 , (y₁+y₂)/2)','معادله خط y=mx+b','معادله دایره: (x−a)²+(y−b)²=r²']},
+    {label:'تبدیلات هندسی',icon:'transform',anim:'transformLoop',leaves:['انتقال (Translation)','بازتاب (Reflection)','دوران (Rotation)','تجانس و مقیاس']},
+  ]},
+  {label:'مثلثات',color:BRANCH_COLORS[5],subs:[
+    {label:'نسبت‌های مثلثاتی',icon:'rightTriangle',leaves:['sinA = مقابل/وتر','cosA = مجاور/وتر','tanA = مقابل/مجاور','cotA = مجاور/مقابل']},
+    {label:'دایره مثلثاتی',icon:'unitCircle',anim:'rotateAngle',leaves:['شعاع واحد = ۱','رادیان: π = ۱۸۰°','تبدیل درجه به رادیان: ×(π/180)','علامت توابع در ربع‌ها']},
+    {label:'زوایای ویژه',leaves:['sin30°=۱/۲ ، cos30°=√۳/۲','sin45°=cos45°=√۲/۲','sin60°=√۳/۲ ، cos60°=۱/۲','sin90°=۱ ، cos0°=۱ ، sin0°=۰']},
+    {label:'هویت‌های اصلی',leaves:['sin²x + cos²x = 1','tanx = sinx/cosx','۱ + tan²x = sec²x','sin(۹۰°−x) = cosx']},
+    {label:'کاربرد در مثلث',icon:'triangleSolve',leaves:['قانون سینوس‌ها: a/sinA = b/sinB = c/sinC','قانون کسینوس‌ها: a²=b²+c²−2bc·cosA','مساحت مثلث = (1/2)ab·sinC','حل مثلث (پیدا کردن ضلع/زاویه ناشناخته)']},
+  ]},
+  {label:'حد، پیوستگی\nو مشتق',color:BRANCH_COLORS[6],subs:[
+    {label:'مفهوم حد',icon:'limitGraph',leaves:["lim(x→a) f(x) = L",'حد از چپ و راست','حد بی‌نهایت و در بی‌نهایت','حالت رفع ابهام ۰/۰']},
+    {label:'قوانین حد',leaves:['lim(f±g) = lim f ± lim g','lim(f·g) = lim f · lim g','lim(f/g) = lim f / lim g (g≠0)','lim sinx/x = 1 وقتی x→0']},
+    {label:'پیوستگی',icon:'discontinuity',leaves:['پیوسته در نقطه a یعنی lim f(x)=f(a)','نقاط ناپیوستگی پرشی و مرتفع‌شدنی','قضیه مقدار میانی','پیوستگی توابع چندضابطه‌ای']},
+    {label:'تعریف مشتق',icon:'tangentLine',anim:'tangentSlide',leaves:["f'(x) = lim(h→0) [f(x+h)−f(x)]/h",'مشتق = شیب خط مماس','نرخ تغییر لحظه‌ای','نماد dy/dx']},
+    {label:'قواعد مشتق‌گیری',leaves:["d/dx(xⁿ) = n·xⁿ⁻¹","d/dx(c) = 0","(fg)' = f'g + fg'","(f/g)' = (f'g−fg')/g²","قاعده زنجیره: (f∘g)'=f'(g(x))·g'(x)"]},
+    {label:'مشتق توابع خاص',leaves:["d/dx(sinx) = cosx","d/dx(cosx) = −sinx","d/dx(eˣ) = eˣ","d/dx(lnx) = 1/x","d/dx(tanx) = sec²x"]},
+    {label:'کاربرد مشتق',icon:'maxmin',anim:'curveTrace',leaves:["نقاط بحرانی: f'(x)=0",'بیشینه/کمینه نسبی','صعودی/نزولی بودن تابع','تقعر با مشتق دوم','مسائل بهینه‌سازی']},
+  ]},
+  {label:'انتگرال',color:BRANCH_COLORS[7],subs:[
+    {label:'انتگرال نامعین',leaves:["∫f(x)dx = F(x)+C که F'=f","∫xⁿdx = xⁿ⁺¹/(n+1) + C (n≠−1)",'∫(1/x)dx = ln|x| + C','∫eˣdx = eˣ + C','∫cosx dx = sinx + C','∫sinx dx = −cosx + C']},
+    {label:'خواص انتگرال',leaves:['∫(f±g)dx = ∫f dx ± ∫g dx','∫k·f(x)dx = k∫f(x)dx','انتگرال‌گیری با تغییر متغیر (جایگذاری)','انتگرال‌گیری جزء به جزء']},
+    {label:'انتگرال معین',icon:'areaUnderCurve',anim:'fillRiemann',leaves:['∫ₐᵇ f(x)dx = F(b)−F(a)','قضیه اساسی حساب دیفرانسیل و انتگرال','مساحت زیر نمودار (وقتی f≥0)','اگر f<0 مساحت = −∫f(x)dx']},
+    {label:'کاربرد انتگرال',icon:'solidRevolution',anim:'rotate3d',leaves:['مساحت بین دو منحنی: ∫[f(x)−g(x)]dx','حجم دوران حول محور x: V=π∫f(x)²dx','میانگین مقدار تابع','مسافت از سرعت: s=∫v(t)dt']},
+  ]},
+  {label:'آمار و\nاحتمال',color:BRANCH_COLORS[8],subs:[
+    {label:'آمار توصیفی',leaves:['میانگین = (مجموع داده‌ها)/تعداد','میانه: داده وسط مرتب‌شده','نما (مد): پرتکرارترین داده','دامنه = بزرگترین − کوچکترین']},
+    {label:'پراکندگی',icon:'normalDist',leaves:['واریانس = میانگین مجذور انحراف از میانگین','انحراف معیار = √واریانس','چارک‌ها Q1, Q2, Q3','دامنه میان‌چارکی IQR=Q3−Q1']},
+    {label:'نمودارها',icon:'charts',leaves:['نمودار میله‌ای و دایره‌ای','هیستوگرام','نمودار جدول فراوانی','نمودار جعبه‌ای (Box Plot)']},
+    {label:'احتمال',icon:'venn',leaves:['P(A) = تعداد حالات مطلوب/کل حالات','۰ ≤ P(A) ≤ 1','P(A∪B)=P(A)+P(B)−P(A∩B)',"احتمال متمم: P(A')=1−P(A)",'احتمال شرطی: P(A|B)=P(A∩B)/P(B)']},
+    {label:'ترکیبیات',icon:'dice',anim:'diceRoll',leaves:['اصل ضرب در شمارش','جایگشت: nPr = n!/(n−r)!','ترکیب: nCr = n!/(r!(n−r)!)','حالت تکرار مجاز: nʳ']},
+  ]},
+];
+BRANCHES.forEach((b,i)=>b.angle=-90+i*(360/9));
+
+function toRad(d){return d*Math.PI/180;}
+
+function layoutChildren(px,py,pAngle,items,dist,arcSpan){
+  const n=items.length;
+  if(!n)return;
+  const angStep=arcSpan/Math.max(n-1,1);
+  const start=pAngle-arcSpan/2;
+  items.forEach((it,i)=>{
+    const a=n===1?pAngle:start+i*angStep;
+    it.x=px+Math.cos(a)*dist;
+    it.y=py+Math.sin(a)*dist;
+    it._angle=a;
+  });
+}
+
+function computePositions(){
+  BRANCHES.forEach(b=>{
+    const ang=toRad(b.angle);
+    b.x=Math.cos(ang)*BRANCH_DIST;
+    b.y=Math.sin(ang)*BRANCH_DIST;
+    b.expanded=false;
+    const subArc=Math.min(toRad(150),toRad(28)*b.subs.length);
+    layoutChildren(b.x,b.y,ang,b.subs,250,subArc);
+    b.subs.forEach(s=>{
+      s.color=b.color;s.expanded=false;
+      s.leafNodes=s.leaves.map(t=>({label:t,color:b.color}));
+      const leafArc=Math.min(toRad(140),toRad(26)*s.leafNodes.length);
+      layoutChildren(s.x,s.y,s._angle,s.leafNodes,215,leafArc);
+    });
+  });
+}
+computePositions();
+
+/* ── helpers ── */
+function hexToRgba(hex,a){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function lighten(hex,amt){
+  const r=Math.min(255,parseInt(hex.slice(1,3),16)+amt);
+  const g=Math.min(255,parseInt(hex.slice(3,5),16)+amt);
+  const b=Math.min(255,parseInt(hex.slice(5,7),16)+amt);
+  return `rgb(${r},${g},${b})`;
+}
+
+function drawRoundedRect(x,y,w,h,r,fill,stroke,sw=1.5){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=sw;ctx.stroke();}
+}
+
+/* ══════════════════════════════════════════════════
+   3D / ANIMATED ICONS
+══════════════════════════════════════════════════ */
+const ICON_SIZE=48;
+
+function drawIcon(name,x,y,color,t){
+  const s=ICON_SIZE;
+  ctx.save();ctx.translate(x,y);
+  ctx.strokeStyle=color;ctx.fillStyle=hexToRgba(color,0.16);ctx.lineWidth=2;
+  switch(name){
+    case 'rightTriangle':{
+      ctx.beginPath();ctx.moveTo(-s/2,s/2);ctx.lineTo(s/2,s/2);ctx.lineTo(-s/2,-s/2);ctx.closePath();
+      ctx.fill();ctx.stroke();
+      ctx.fillStyle=color;ctx.font='10px monospace';ctx.textAlign='center';
+      ctx.fillText('a',-s/2-9,0);ctx.fillText('b',0,s/2+13);ctx.fillText('c',-s/6,-s/6);
+      break;
+    }
+    case 'similarTriangles':{
+      ctx.beginPath();ctx.moveTo(-s/2,s/2);ctx.lineTo(s/6,s/2);ctx.lineTo(-s/2,-s/6);ctx.closePath();ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-s/8,s/2);ctx.lineTo(s/2,s/2);ctx.lineTo(-s/8,-s/2);ctx.closePath();ctx.stroke();
+      break;
+    }
+    case 'polygons':{
+      const rot=t*0.0006;
+      ctx.save();ctx.rotate(rot);
+      ctx.beginPath();
+      for(let i=0;i<6;i++){const a=-Math.PI/2+i*(Math.PI/3);const px=Math.cos(a)*s*0.42,py=Math.sin(a)*s*0.42;i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.restore();break;
+    }
+    case 'circleArc':{
+      const sweep=(Math.sin(t*0.0012)*0.5+0.5)*Math.PI*1.6+0.3;
+      ctx.beginPath();ctx.arc(0,0,s*0.42,0,Math.PI*2);ctx.globalAlpha=0.25;ctx.stroke();ctx.globalAlpha=1;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,s*0.42,-Math.PI/2,-Math.PI/2+sweep);ctx.closePath();
+      ctx.fillStyle=hexToRgba(color,0.3);ctx.fill();
+      ctx.beginPath();ctx.arc(0,0,s*0.42,-Math.PI/2,-Math.PI/2+sweep);ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke();
+      ctx.fillStyle=color;ctx.font='9px monospace';ctx.fillText('r',s*0.18,-6);break;
+    }
+    case 'shapesArea':{
+      ctx.strokeRect(-s/2,-s/2,s*0.45,s*0.4);
+      ctx.beginPath();ctx.moveTo(s*0.0,s/2);ctx.lineTo(s*0.45,s/2);ctx.lineTo(s*0.2,-s*0.1);ctx.closePath();ctx.stroke();break;
+    }
+    case 'solid3d':{drawCube(t*0.0011,color);break;}
+    case 'coordPlane':{
+      ctx.beginPath();ctx.moveTo(-s/2,0);ctx.lineTo(s/2,0);ctx.moveTo(0,-s/2);ctx.lineTo(0,s/2);ctx.stroke();
+      const blink=0.6+0.4*Math.sin(t*0.004);
+      ctx.globalAlpha=blink;
+      ctx.beginPath();ctx.arc(s*0.22,-s*0.18,3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+      ctx.beginPath();ctx.arc(-s*0.18,s*0.22,3,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+      ctx.beginPath();ctx.moveTo(s*0.22,-s*0.18);ctx.lineTo(-s*0.18,s*0.22);ctx.stroke();break;
+    }
+    case 'transform':{
+      const ang=(t*0.0015)%(Math.PI*2);
+      ctx.strokeStyle=hexToRgba(color,0.35);ctx.strokeRect(-s*0.28,-s*0.28,s*0.56,s*0.56);
+      ctx.save();ctx.rotate(ang);ctx.strokeStyle=color;ctx.strokeRect(-s*0.28,-s*0.28,s*0.56,s*0.56);ctx.restore();break;
+    }
+    case 'unitCircle':{
+      const ang=(t*0.0012)%(Math.PI*2);
+      ctx.beginPath();ctx.arc(0,0,s*0.42,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-s/2,0);ctx.lineTo(s/2,0);ctx.moveTo(0,-s/2);ctx.lineTo(0,s/2);
+      ctx.strokeStyle=hexToRgba(color,0.3);ctx.stroke();
+      const px=Math.cos(ang)*s*0.42,py=Math.sin(ang)*s*0.42;
+      ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(px,py);ctx.stroke();
+      ctx.beginPath();ctx.arc(px,py,3.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();break;
+    }
+    case 'triangleSolve':{
+      ctx.beginPath();ctx.moveTo(-s/2,s/2);ctx.lineTo(s/2,s/2);ctx.lineTo(0,-s/2);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle=color;ctx.font='9px monospace';ctx.textAlign='center';
+      ctx.fillText('A',0,-s/2-6);ctx.fillText('B',-s/2-6,s/2+4);ctx.fillText('C',s/2+6,s/2+4);break;
+    }
+    case 'limitGraph':{
+      ctx.beginPath();
+      for(let i=-s/2;i<=s/2;i+=2){
+        const xx=i,yy=i<0?-Math.pow((i+s*0.15)/12,2)*4:-Math.pow((i-s*0.15)/12,2)*4-6;
+        i===-s/2?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy);
+      }
+      ctx.stroke();
+      const pulse=1+0.4*Math.sin(t*0.005);
+      ctx.beginPath();ctx.arc(0,-3,3*pulse,0,Math.PI*2);ctx.globalAlpha=0.35;ctx.fillStyle=color;ctx.fill();ctx.globalAlpha=1;break;
+    }
+    case 'discontinuity':{
+      ctx.beginPath();ctx.moveTo(-s/2,s/4);ctx.lineTo(-2,s/4);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(2,-s/4);ctx.lineTo(s/2,-s/4);ctx.stroke();
+      ctx.beginPath();ctx.arc(-2,s/4,3,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(2,-s/4,3,0,Math.PI*2);ctx.fill();break;
+    }
+    case 'tangentLine':{
+      ctx.beginPath();
+      for(let i=-s/2;i<=s/2;i+=2){const xx=i,yy=-(i*i)/30;i===-s/2?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy);}
+      ctx.stroke();
+      const slideX=Math.sin(t*0.002)*s*0.3;const slope=-2*slideX/30;
+      ctx.strokeStyle=BRANCH_COLORS[0];ctx.beginPath();
+      ctx.moveTo(slideX-s*0.4,-(slideX*slideX)/30-slope*(-s*0.4));
+      ctx.lineTo(slideX+s*0.4,-(slideX*slideX)/30+slope*(s*0.4));ctx.stroke();
+      ctx.fillStyle=BRANCH_COLORS[0];ctx.beginPath();ctx.arc(slideX,-(slideX*slideX)/30,3.5,0,Math.PI*2);ctx.fill();break;
+    }
+    case 'maxmin':{
+      ctx.beginPath();
+      for(let i=-s/2;i<=s/2;i+=2){const xx=i,yy=-Math.sin((i+s/2)/s*Math.PI*1.5)*s*0.32+4;i===-s/2?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy);}
+      ctx.stroke();
+      const pulse=1+0.3*Math.sin(t*0.006);
+      ctx.beginPath();ctx.arc(-s*0.15,-s*0.28*pulse+4,3,0,Math.PI*2);ctx.fillStyle='#06D6A0';ctx.fill();
+      ctx.beginPath();ctx.arc(s*0.3,s*0.28+4,3,0,Math.PI*2);ctx.fillStyle='#FF4E6A';ctx.fill();break;
+    }
+    case 'areaUnderCurve':{
+      const prog=(Math.sin(t*0.0015)*0.5+0.5);
+      ctx.beginPath();
+      for(let i=-s/2;i<=s/2;i+=2){const xx=i,yy=-Math.sqrt(Math.max(0,(s/2)*(s/2)-i*i))*0.7+s*0.15;i===-s/2?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy);}
+      ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-s/2,s/2);
+      const limit=-s/2+prog*s;
+      for(let i=-s/2;i<=limit;i+=2){const xx=i,yy=-Math.sqrt(Math.max(0,(s/2)*(s/2)-i*i))*0.7+s*0.15;ctx.lineTo(xx,yy);}
+      ctx.lineTo(limit,s/2);ctx.closePath();ctx.globalAlpha=0.35;ctx.fillStyle=color;ctx.fill();ctx.globalAlpha=1;break;
+    }
+    case 'solidRevolution':{drawCube(t*0.0013,color);break;}
+    case 'normalDist':{
+      ctx.beginPath();
+      for(let i=-s/2;i<=s/2;i+=2){const xx=i,yy=-Math.exp(-(i*i)/(2*(s*0.18)*(s*0.18)))*s*0.4+s*0.2;i===-s/2?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy);}
+      ctx.lineTo(s/2,s/2);ctx.lineTo(-s/2,s/2);ctx.closePath();
+      ctx.globalAlpha=0.25;ctx.fill();ctx.globalAlpha=1;ctx.stroke();break;
+    }
+    case 'charts':{
+      const bars=[0.3,0.6,0.45,0.8];
+      bars.forEach((h,i)=>{
+        const bw=s*0.18,bx=-s/2+8+i*(bw+3);
+        const animH=h*(0.7+0.3*Math.sin(t*0.003+i));
+        ctx.fillStyle=hexToRgba(color,0.5);ctx.fillRect(bx,s/2-animH*s*0.8,bw,animH*s*0.8);ctx.strokeRect(bx,s/2-animH*s*0.8,bw,animH*s*0.8);
+      });break;
+    }
+    case 'venn':{
+      const shift=Math.sin(t*0.0015)*4;
+      ctx.globalAlpha=0.35;
+      ctx.beginPath();ctx.arc(-s*0.15-shift*0.2,0,s*0.3,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(s*0.15+shift*0.2,0,s*0.3,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+      ctx.beginPath();ctx.arc(-s*0.15-shift*0.2,0,s*0.3,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.arc(s*0.15+shift*0.2,0,s*0.3,0,Math.PI*2);ctx.stroke();break;
+    }
+    case 'dice':{
+      const rot=Math.sin(t*0.004)*0.25;ctx.save();ctx.rotate(rot);
+      drawRoundedRect(-s*0.32,-s*0.32,s*0.64,s*0.64,6,hexToRgba(color,0.2),color,2);
+      const pts=[[-1,-1],[1,1],[0,0],[-1,1],[1,-1]];
+      pts.forEach(([px,py])=>{ctx.beginPath();ctx.arc(px*s*0.16,py*s*0.16,2.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();});
+      ctx.restore();break;
+    }
+    default:break;
+  }
+  ctx.restore();
+}
+
+function drawCube(rot,color){
+  const s=ICON_SIZE*0.36;
+  const cosA=Math.cos(rot),sinA=Math.sin(rot),cosB=Math.cos(rot*0.7),sinB=Math.sin(rot*0.7);
+  const pts3d=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  const proj=pts3d.map(([x,y,z])=>{
+    let x1=x*cosA-z*sinA,z1=x*sinA+z*cosA,y1=y*cosB-z1*sinB;
+    return[x1*s,y1*s,z1];
+  });
+  const faces=[
+    {idx:[4,5,6,7],z:proj[4][2]+proj[5][2]+proj[6][2]+proj[7][2]},
+    {idx:[0,1,2,3],z:proj[0][2]+proj[1][2]+proj[2][2]+proj[3][2]},
+  ];
+  faces.sort((a,b)=>a.z-b.z);
+  faces.forEach((f,fi)=>{
+    ctx.beginPath();
+    f.idx.forEach((pi,i)=> i===0?ctx.moveTo(proj[pi][0],proj[pi][1]):ctx.lineTo(proj[pi][0],proj[pi][1]));
+    ctx.closePath();
+    ctx.fillStyle=hexToRgba(color,fi===1?0.16:0.06);
+    ctx.fill();
+  });
+  const edges=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  ctx.strokeStyle=color;ctx.lineWidth=1.5;
+  edges.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(proj[a][0],proj[a][1]);ctx.lineTo(proj[b][0],proj[b][1]);ctx.stroke();});
+}
+
+/* ── GLOW CONNECTOR CURVE with flowing particle ── */
+function drawGlowCurve(x1,y1,x2,y2,color,width,alpha=0.6,flowOffset=0){
+  const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1;
+  const cx=mx-dy*0.18,cy=my+dx*0.18;
+  // outer glow
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(cx,cy,x2,y2);
+  ctx.strokeStyle=hexToRgba(color,alpha*0.22);ctx.lineWidth=width*5;ctx.lineCap='round';ctx.stroke();
+  // mid glow
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(cx,cy,x2,y2);
+  ctx.strokeStyle=hexToRgba(color,alpha*0.4);ctx.lineWidth=width*2.4;ctx.stroke();
+  // core line
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(cx,cy,x2,y2);
+  ctx.strokeStyle=hexToRgba(color,alpha);ctx.lineWidth=width;ctx.stroke();
+
+  // flowing particle along the curve
+  const tt=((animT*0.0004)+flowOffset)%1;
+  const omt=1-tt;
+  const px=omt*omt*x1+2*omt*tt*cx+tt*tt*x2;
+  const py=omt*omt*y1+2*omt*tt*cy+tt*tt*y2;
+  ctx.beginPath();ctx.arc(px,py,width*0.9,0,Math.PI*2);
+  ctx.fillStyle=hexToRgba(lightenHexCache(color),Math.min(1,alpha+0.3));
+  ctx.shadowColor=color;ctx.shadowBlur=10;
+  ctx.fill();ctx.shadowBlur=0;
+}
+const _lightenCache={};
+function lightenHexCache(hex){
+  if(_lightenCache[hex])return _lightenCache[hex];
+  const v=lighten(hex,90).match(/\d+/g).map(Number);
+  const out=`#${v.map(n=>n.toString(16).padStart(2,'0')).join('')}`;
+  _lightenCache[hex]=out;return out;
+}
+
+/* ── 3D BRANCH NODE (planet-like hub) ── */
+function drawBranch(b){
+  const lines=b.label.split('\n');
+  const pw=164,ph=lines.length>1?70:52;
+  b._w=pw;b._h=ph;
+
+  const hoverPulse = b===hoveredNode ? 1.04 : 1;
+  const floatY = Math.sin(animT*0.0012 + b.angle)*4;
+
+  ctx.save();
+  ctx.translate(b.x, b.y+floatY);
+  ctx.scale(hoverPulse,hoverPulse);
+
+  // 3D depth layers (stacked shadow for extrusion effect)
+  for(let i=8;i>=1;i--){
+    ctx.globalAlpha=0.045*i;
+    drawRoundedRect(-pw/2+i*0.8,-ph/2+i*1.6,pw,ph,22,'#000000',null);
+    ctx.globalAlpha=1;
+  }
+
+  // outer glow halo
+  ctx.shadowColor=b.color;ctx.shadowBlur=b===hoveredNode?45:28;
+
+  // gradient body
+  const grad=ctx.createLinearGradient(-pw/2,-ph/2,pw/2,ph/2);
+  grad.addColorStop(0,lighten(b.color,40));
+  grad.addColorStop(0.5,b.color);
+  grad.addColorStop(1,hexToRgba(b.color,0.75));
+  drawRoundedRect(-pw/2,-ph/2,pw,ph,22,grad,'rgba(255,255,255,0.25)',1.5);
+  ctx.shadowBlur=0;
+
+  // glossy highlight streak
+  const hl=ctx.createLinearGradient(-pw/2,-ph/2,-pw/2,0);
+  hl.addColorStop(0,'rgba(255,255,255,0.45)');hl.addColorStop(1,'rgba(255,255,255,0)');
+  drawRoundedRect(-pw/2+3,-ph/2+3,pw-6,ph/2-3,18,hl,null);
+
+  // orbiting ring particle (decorative, like a tiny moon)
+  const orbR=pw/2+10;
+  const oAng=animT*0.0015+b.angle;
+  ctx.strokeStyle=hexToRgba('#ffffff',0.12);ctx.lineWidth=1;ctx.setLineDash([2,5]);
+  ctx.beginPath();ctx.ellipse(0,0,orbR,orbR*0.4,0,0,Math.PI*2);ctx.stroke();
+  ctx.setLineDash([]);
+  const moonX=Math.cos(oAng)*orbR, moonY=Math.sin(oAng)*orbR*0.4;
+  ctx.beginPath();ctx.arc(moonX,moonY,3,0,Math.PI*2);
+  ctx.fillStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=8;ctx.fill();ctx.shadowBlur=0;
+
+  ctx.fillStyle='rgba(10,10,20,0.88)';ctx.font='bold 15px Vazirmatn,Tahoma,Arial';ctx.textAlign='center';
+  lines.forEach((line,i)=>ctx.fillText(line,0,-(lines.length-1)*9.5+i*19+5));
+
+  // expand indicator
+  ctx.fillStyle='rgba(10,10,20,0.7)';ctx.font='bold 13px monospace';
+  ctx.fillText(b.expanded?'−':'+',pw/2-13,-ph/2+17);
+
+  ctx.restore();
+}
+
+/* ── 3D SUB NODE (glass card) ── */
+function drawSub(s){
+  const lines=s.label.split('\n');
+  const hasIcon=!!s.icon;
+  const pw=182,ph=(lines.length>1?60:46)+(hasIcon?ICON_SIZE+10:0);
+  s._w=pw;s._h=ph;
+
+  const floatY = Math.sin(animT*0.0015 + (s._angle||0))*3;
+  const hoverPulse = s===hoveredNode ? 1.04 : 1;
+
+  ctx.save();
+  ctx.translate(s.x, s.y+floatY);
+  ctx.scale(hoverPulse,hoverPulse);
+
+  // depth shadow layers
+  for(let i=5;i>=1;i--){
+    ctx.globalAlpha=0.045*i;
+    drawRoundedRect(-pw/2+i,-ph/2+i*1.6,pw,ph,14,'#000000',null);
+    ctx.globalAlpha=1;
+  }
+
+  ctx.shadowColor=s.color;ctx.shadowBlur=s===hoveredNode?24:14;
+  // glass fill
+  const grad=ctx.createLinearGradient(-pw/2,-ph/2,pw/2,ph/2);
+  grad.addColorStop(0,'rgba(22,30,54,0.92)');grad.addColorStop(1,'rgba(8,12,26,0.97)');
+  drawRoundedRect(-pw/2,-ph/2,pw,ph,14,grad,s.color,2);
+  ctx.shadowBlur=0;
+
+  // top glass highlight
+  const hl=ctx.createLinearGradient(-pw/2,-ph/2,-pw/2,-ph/2+22);
+  hl.addColorStop(0,hexToRgba(s.color,0.3));hl.addColorStop(1,'transparent');
+  drawRoundedRect(-pw/2+2,-ph/2+2,pw-4,22,12,hl,null);
+
+  // accent corner glow
+  ctx.beginPath();ctx.arc(pw/2-6,-ph/2+6,3,0,Math.PI*2);
+  ctx.fillStyle=s.color;ctx.shadowColor=s.color;ctx.shadowBlur=8;ctx.fill();ctx.shadowBlur=0;
+
+  ctx.fillStyle=lighten(s.color,60);ctx.font='bold 13px Vazirmatn,Tahoma,Arial';ctx.textAlign='center';
+  const textY=-ph/2+(lines.length>1?17:19);
+  lines.forEach((line,i)=>ctx.fillText(line,0,textY+i*17));
+  if(hasIcon) drawIcon(s.icon,0,ph/2-ICON_SIZE/2-7,s.color,animT);
+  ctx.fillStyle=hexToRgba(s.color,0.75);ctx.font='bold 12px monospace';
+  ctx.fillText(s.expanded?'−':'+',pw/2-15,-ph/2+16);
+
+  ctx.restore();
+}
+
+/* ── LEAF NODE (pill) ── */
+function measureLeaf(l){
+  ctx.font='12px Vazirmatn,Tahoma,Arial';
+  l._w=Math.min(280,Math.max(105,ctx.measureText(l.label).width+32));
+  l._h=34;
+}
+function drawLeaf(l){
+  measureLeaf(l);
+  const provable=isProvable(l.label);
+  const floatY = Math.sin(animT*0.0018 + (l.x*0.01))*2.5;
+  const hoverPulse = l===hoveredNode ? 1.05 : 1;
+
+  ctx.save();
+  ctx.translate(l.x, l.y+floatY);
+  ctx.scale(hoverPulse,hoverPulse);
+
+  for(let i=3;i>=1;i--){
+    ctx.globalAlpha=0.05*i;
+    drawRoundedRect(-l._w/2+i,-l._h/2+i*1.4,l._w,l._h,10,provable?hexToRgba(l.color,0.4):'rgba(20,30,60,0.5)',null);
+    ctx.globalAlpha=1;
+  }
+
+  const bg=provable?hexToRgba(l.color,0.10):'rgba(12,16,32,0.9)';
+  const border=provable?hexToRgba(l.color,0.65):'rgba(255,255,255,0.08)';
+
+  if(provable){
+    const pulse=0.45+0.35*Math.sin(animT*0.004);
+    ctx.shadowColor=l.color;ctx.shadowBlur=12*pulse;
+  }
+  drawRoundedRect(-l._w/2,-l._h/2,l._w,l._h,10,bg,border,provable?1.6:1);
+  ctx.shadowBlur=0;
+
+  if(provable){
+    // glossy top highlight
+    const hl=ctx.createLinearGradient(-l._w/2,-l._h/2,-l._w/2,0);
+    hl.addColorStop(0,hexToRgba(l.color,0.18));hl.addColorStop(1,'transparent');
+    drawRoundedRect(-l._w/2+2,-l._h/2+2,l._w-4,l._h/2,8,hl,null);
+
+    // sparkle indicator
+    ctx.fillStyle=l.color;ctx.font='10px monospace';ctx.textAlign='right';
+    const sparklePulse=0.6+0.4*Math.sin(animT*0.005);
+    ctx.globalAlpha=sparklePulse;
+    ctx.fillText('✦',l._w/2-6,4);
+    ctx.globalAlpha=1;
+  }
+
+  ctx.fillStyle=provable?'#fff':'rgba(255,255,255,0.85)';
+  ctx.font=provable?'bold 12px Vazirmatn,Tahoma,Arial':'12px Vazirmatn,Tahoma,Arial';
+  ctx.textAlign='center';
+  ctx.fillText(l.label,provable?-6:0,4);
+
+  ctx.restore();
+}
+
+/* ── CENTER (sun-like core) ── */
+function drawCenter(){
+  const r=CENTER_R,t=animT*0.001;
+
+  // multi-layer aura
+  for(let i=4;i>=1;i--){
+    ctx.globalAlpha=0.035*i;
+    const pulse=1+0.05*Math.sin(t*1.5+i);
+    ctx.beginPath();ctx.arc(0,0,(r+i*16)*pulse,0,Math.PI*2);
+    ctx.fillStyle='#5ee7ff';ctx.fill();ctx.globalAlpha=1;
+  }
+
+  // spinning orbit ring with multiple particles
+  ctx.strokeStyle='rgba(255,255,255,0.12)';ctx.lineWidth=1;ctx.setLineDash([3,9]);
+  ctx.beginPath();ctx.arc(0,0,r+24,0,Math.PI*2);ctx.stroke();
+  ctx.setLineDash([]);
+  for(let i=0;i<3;i++){
+    const oa=t*(0.6+i*0.15)+i*(Math.PI*2/3);
+    const ox=Math.cos(oa)*(r+24),oy=Math.sin(oa)*(r+24);
+    ctx.beginPath();ctx.arc(ox,oy,2.5,0,Math.PI*2);
+    ctx.fillStyle=i===0?'#5ee7ff':i===1?'#8b7bff':'#06D6A0';
+    ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=10;ctx.fill();ctx.shadowBlur=0;
+  }
+
+  // core sphere with radial gradient (sun-like)
+  const grd=ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.1,0,0,r);
+  grd.addColorStop(0,'#2a3a6a');grd.addColorStop(0.45,'#16213f');grd.addColorStop(1,'#070d1a');
+  ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();
+  ctx.strokeStyle='rgba(94,231,255,0.35)';ctx.lineWidth=2;ctx.stroke();
+  ctx.shadowColor='#5ee7ff';ctx.shadowBlur=30;ctx.stroke();ctx.shadowBlur=0;
+
+  // inner highlight (glossy sphere look)
+  const hl=ctx.createRadialGradient(-r*0.35,-r*0.35,0,-r*0.35,-r*0.35,r*0.8);
+  hl.addColorStop(0,'rgba(255,255,255,0.18)');hl.addColorStop(1,'transparent');
+  ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=hl;ctx.fill();
+
+  ctx.fillStyle='rgba(255,255,255,0.22)';ctx.font='bold 11px monospace';ctx.textAlign='center';
+  ctx.fillText('ℕ⊂ℤ⊂ℚ⊂ℝ⊂ℂ',0,-37);
+  ctx.shadowColor='rgba(94,231,255,0.9)';ctx.shadowBlur=22;
+  ctx.fillStyle='#ffffff';ctx.font='bold 28px Vazirmatn,Tahoma,Arial';ctx.fillText('ریاضی',0,8);
+  ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='12px Vazirmatn,Tahoma,Arial';ctx.fillText('متوسطه اول و دوم',0,29);
+}
+
+/* ── MAIN DRAW ── */
+let hoveredNode=null;
+function draw(){
+  animT+=16;
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(tx,ty);ctx.scale(scale,scale);
+
+  let flowIdx=0;
+  BRANCHES.forEach(b=>{
+    drawGlowCurve(0,0,b.x,b.y,b.color,4.5,0.55,(flowIdx++)*0.13);
+    if(b.expanded){
+      b.subs.forEach(s=>{
+        drawGlowCurve(b.x,b.y,s.x,s.y,b.color,2.6,0.45,(flowIdx++)*0.13);
+        if(s.expanded) s.leafNodes.forEach(l=>drawGlowCurve(s.x,s.y,l.x,l.y,b.color,1.6,0.3,(flowIdx++)*0.13));
+      });
+    }
+  });
+
+  BRANCHES.forEach(b=>{
+    if(b.expanded) b.subs.forEach(s=>{
+      if(s.expanded) s.leafNodes.forEach(drawLeaf);
+    });
+  });
+  BRANCHES.forEach(b=>{if(b.expanded) b.subs.forEach(drawSub);});
+  BRANCHES.forEach(drawBranch);
+  drawCenter();
+  ctx.restore();
+}
+
+/* ══════════════════════════════════════════════════
+   INTERACTION
+══════════════════════════════════════════════════ */
+function screenToWorld(px,py){return{x:(px-tx)/scale,y:(py-ty)/scale};}
+function hit(px,py,nx,ny,w,h){return px>=nx-w/2&&px<=nx+w/2&&py>=ny-h/2&&py<=ny+h/2;}
+
+let draggedNode=null;
+
+function findNodeAt(wx,wy){
+  for(const b of BRANCHES){
+    if(hit(wx,wy,b.x,b.y,b._w||164,b._h||52)) return b;
+    if(b.expanded) for(const s of b.subs){
+      if(hit(wx,wy,s.x,s.y,s._w||182,s._h||46)) return s;
+      if(s.expanded) for(const l of s.leafNodes){
+        if(hit(wx,wy,l.x,l.y,l._w||105,l._h||34)) return l;
+      }
+    }
+  }
+  return null;
+}
+
+let lastClickTime=0, lastClickNode=null;
+const DBL_CLICK_MS=380;
+
+function handleClick(px,py){
+  const w=screenToWorld(px,py);
+  const node=findNodeAt(w.x,w.y);
+  const now=Date.now();
+  const isDouble = node && node===lastClickNode && (now-lastClickTime)<DBL_CLICK_MS;
+  lastClickTime=now; lastClickNode=node;
+
+  if(!node) return;
+
+  // Determine node type
+  let type=null, isLeaf=false;
+  if(BRANCHES.includes(node)) type='branch';
+  else {
+    for(const b of BRANCHES){
+      if(b.subs.includes(node)){type='sub';break;}
+      for(const s of b.subs){ if(s.leafNodes&&s.leafNodes.includes(node)){type='leaf';isLeaf=true;break;} }
+      if(type)break;
+    }
+  }
+
+  if(isAdmin && isDouble){
+    openEditModal(node,isLeaf,type);
+    return;
+  }
+
+  if(type==='branch'){
+    node.expanded=!node.expanded;
+    if(!node.expanded) node.subs.forEach(s=>s.expanded=false);
+    draw();return;
+  }
+  if(type==='sub'){
+    node.expanded=!node.expanded;draw();return;
+  }
+  if(type==='leaf'){
+    if(isProvable(node.label)) openProof(node.label);
+    return;
+  }
+}
+
+canvas.addEventListener('mousedown',e=>{
+  const w=screenToWorld(e.clientX,e.clientY);
+  const node=findNodeAt(w.x,w.y);
+  if(node&&e.shiftKey){draggedNode=node;moved=false;lastX=e.clientX;lastY=e.clientY;return;}
+  dragging=true;lastX=e.clientX;lastY=e.clientY;moved=false;
+});
+canvas.addEventListener('mousemove',e=>{
+  // hover detection
+  const w=screenToWorld(e.clientX,e.clientY);
+  const hovered=findNodeAt(w.x,w.y);
+  if(hovered!==hoveredNode){
+    hoveredNode=hovered;
+    canvas.style.cursor = hovered ? 'pointer' : (dragging?'grabbing':'grab');
+    updateEditTooltip(e,hovered);
+  } else if(hovered){
+    updateEditTooltip(e,hovered);
+  }
+
+  if(draggedNode){
+    const ddx=(e.clientX-lastX)/scale,ddy=(e.clientY-lastY)/scale;
+    if(Math.abs(ddx)>0.5||Math.abs(ddy)>0.5) moved=true;
+    draggedNode.x+=ddx;draggedNode.y+=ddy;lastX=e.clientX;lastY=e.clientY;draw();return;
+  }
+  if(!dragging)return;
+  const ddx=e.clientX-lastX,ddy=e.clientY-lastY;
+  if(Math.abs(ddx)>2||Math.abs(ddy)>2) moved=true;
+  tx+=ddx;ty+=ddy;lastX=e.clientX;lastY=e.clientY;draw();
+});
+canvas.addEventListener('mouseup',e=>{
+  if(draggedNode){if(!moved)handleClick(e.clientX,e.clientY);draggedNode=null;return;}
+  dragging=false;if(!moved)handleClick(e.clientX,e.clientY);
+});
+canvas.addEventListener('mouseleave',()=>{dragging=false;draggedNode=null;hoveredNode=null;hideEditTooltip();});
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const factor=e.deltaY<0?1.1:0.91;
+  tx=e.clientX-(e.clientX-tx)*factor;ty=e.clientY-(e.clientY-ty)*factor;
+  scale=Math.max(0.15,Math.min(3,scale*factor));draw();
+},{passive:false});
+
+function updateEditTooltip(e,node){
+  const tip=document.getElementById('edit-tooltip');
+  if(isAdmin && node){
+    tip.style.display='block';
+    tip.style.left=(e.clientX+14)+'px';
+    tip.style.top=(e.clientY-30)+'px';
+  } else hideEditTooltip();
+}
+function hideEditTooltip(){document.getElementById('edit-tooltip').style.display='none';}
+
+let lastDist=null;
+canvas.addEventListener('touchstart',e=>{
+  if(e.touches.length===1){dragging=true;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;moved=false;}
+});
+canvas.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches.length===1&&dragging){
+    const ddx=e.touches[0].clientX-lastX,ddy=e.touches[0].clientY-lastY;
+    if(Math.abs(ddx)>2||Math.abs(ddy)>2) moved=true;
+    tx+=ddx;ty+=ddy;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;draw();
+  } else if(e.touches.length===2){
+    const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+    if(lastDist){const f=d/lastDist;scale=Math.max(0.15,Math.min(3,scale*f));draw();}
+    lastDist=d;
+  }
+},{passive:false});
+canvas.addEventListener('touchend',e=>{
+  if(!moved&&e.changedTouches.length) handleClick(e.changedTouches[0].clientX,e.changedTouches[0].clientY);
+  dragging=false;lastDist=null;
+});
+
+/* ── UI ── */
+function resetView(){tx=W/2;ty=H/2;scale=0.55;BRANCHES.forEach(b=>{b.expanded=false;b.subs.forEach(s=>s.expanded=false);});draw();}
+function zoomIn(){scale=Math.min(3,scale*1.2);draw();}
+function zoomOut(){scale=Math.max(0.15,scale/1.2);draw();}
+function collapseAll(){BRANCHES.forEach(b=>{b.expanded=false;b.subs.forEach(s=>s.expanded=false);});draw();}
+
+window.addEventListener('resize',()=>{
+  W=window.innerWidth;H=window.innerHeight;
+  canvas.width=W;canvas.height=H;
+  bgCanvas.width=W;bgCanvas.height=H;
+  draw();
+});
+
+/* ══════════════════════════════════════════════════
+   ANIMATION LOOP
+══════════════════════════════════════════════════ */
+let lastDrawTime=0;
+function animLoop(ts){
+  const delta=ts-lastDrawTime;
+  if(delta>16){lastDrawTime=ts;draw();}
+  requestAnimationFrame(animLoop);
+}
+requestAnimationFrame(animLoop);
+
+/* ══════════════════════════════════════════════════
+   ADMIN LOGIN
+══════════════════════════════════════════════════ */
+const ADMIN_USER='Salar',ADMIN_PASS='@Salar20';
+let isAdmin=false;
+
+function openAdminModal(){
+  if(isAdmin){
+    isAdmin=false;
+    document.getElementById('admin-badge').classList.remove('show');
+    document.getElementById('admin-btn').textContent='🔑 ورود مدیر';
+    hideEditTooltip();
+    draw();return;
+  }
+  document.getElementById('admin-modal').classList.add('show');
+  document.getElementById('admin-err').textContent='';
+  document.getElementById('admin-user').value='';
+  document.getElementById('admin-pass').value='';
+}
+function closeAdminModal(){document.getElementById('admin-modal').classList.remove('show');}
+function tryLogin(){
+  const u=document.getElementById('admin-user').value;
+  const p=document.getElementById('admin-pass').value;
+  if(u===ADMIN_USER&&p===ADMIN_PASS){
+    isAdmin=true;
+    document.getElementById('admin-badge').classList.add('show');
+    document.getElementById('admin-btn').textContent='🚪 خروج مدیر';
+    closeAdminModal();
+  } else {
+    document.getElementById('admin-err').textContent='نام کاربری یا رمز اشتباه است';
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   EDIT MODAL (دوبار کلیک، ذخیره shared)
+══════════════════════════════════════════════════ */
+let editTarget=null;
+function openEditModal(node,isLeaf,type){
+  editTarget={node,isLeaf,type};
+  document.getElementById('edit-text').value=node.label;
+  const hintEl=document.getElementById('edit-hint');
+  const typeNames={branch:'شاخه اصلی',sub:'زیرشاخه',leaf:'مفهوم/فرمول'};
+  hintEl.textContent=`در حال ویرایش یک «${typeNames[type]||'گره'}». تغییرات برای همه کاربران ذخیره می‌شود.`;
+  document.getElementById('edit-modal').classList.add('show');
+}
+function closeEditModal(){document.getElementById('edit-modal').classList.remove('show');editTarget=null;}
+async function saveEdit(){
+  if(!editTarget)return;
+  editTarget.node.label=document.getElementById('edit-text').value;
+  if(editTarget.isLeaf) measureLeaf(editTarget.node);
+  closeEditModal();
+  await saveEdits();
+  draw();
+}
+document.getElementById('edit-modal').addEventListener('mousedown',e=>{
+  if(e.target.id==='edit-modal') closeEditModal();
+});
+document.getElementById('admin-modal').addEventListener('mousedown',e=>{
+  if(e.target.id==='admin-modal') closeAdminModal();
+});
+
+/* ══════════════════════════════════════════════════
+   PROOF PANEL (آفلاین، از proofs.js)
+══════════════════════════════════════════════════ */
+function openProof(label){
+  const proof=findProof(label);
+  document.getElementById('proof-panel').classList.add('show');
+  if(!proof){
+    document.getElementById('proof-title').textContent=label.substring(0,40);
+    document.getElementById('proof-content').innerHTML='<div class="ai-label"><span class="pulse-dot"></span> اثبات این مورد به‌زودی اضافه می‌شود</div>';
+    return;
+  }
+  document.getElementById('proof-title').textContent=proof.title;
+  renderProof(proof);
+  document.getElementById('proof-body').scrollTop=0;
+}
+
+function closeProof(){
+  document.getElementById('proof-panel').classList.remove('show');
+}
+document.getElementById('proof-panel').addEventListener('mousedown',e=>{
+  if(e.target.id==='proof-panel') closeProof();
+});
+
+function renderProof(proof){
+  const content=document.getElementById('proof-content');
+  let html=`<div class="ai-label"><span class="pulse-dot"></span> اثبات گام‌به‌گام تعاملی</div>`;
+  html+=`<div class="proof-hero" style="--step-color:${proof.color}">
+    <div class="formula-big">${escapeHtml(proof.formula)}</div>
+    <div class="formula-name">${escapeHtml(proof.formulaName||'')}</div>
+  </div>`;
+  proof.steps.forEach((st,i)=>{
+    html+=`<div class="proof-step" style="--step-color:${proof.color};animation-delay:${i*0.08}s">
+      <div class="proof-step-title"><span class="num">${i+1}</span>${escapeHtml(st.title)}</div>
+      <div class="proof-step-body">${escapeHtml(st.body)}</div>
+      ${st.formula?`<div class="proof-formula">${escapeHtml(st.formula)}</div>`:''}
+    </div>`;
+  });
+  if(proof.example){
+    html+=`<div class="proof-example" style="animation-delay:${proof.steps.length*0.08+0.1}s">
+      <div class="proof-example-title">✦ ${escapeHtml(proof.example.title)}</div>
+      <div class="proof-step-body" style="white-space:pre-wrap;direction:ltr;text-align:left;font-family:'Space Grotesk',monospace;">${escapeHtml(proof.example.body)}</div>
+    </div>`;
+  }
+  content.innerHTML=html;
+}
+
+function escapeHtml(t){
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ══════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════ */
+loadEdits().then(()=>draw());
+
+</script>
+</body>
+</html>
